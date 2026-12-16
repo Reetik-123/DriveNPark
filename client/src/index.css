@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --dp-bg-primary: #ffffff;
+  --dp-bg-secondary: #fafafa;
+  --dp-bg-dark: #0a0a0a;
+  --dp-border-subtle: #e5e5e5;
+  --dp-text-primary: #0a0a0a;
+  --dp-text-secondary: #525252;
+  --dp-text-muted: #737373;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+    @apply bg-white text-neutral-900 antialiased selection:bg-black selection:text-white;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  /* Accessible keyboard focus ring across all interactive elements */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-neutral-900 ring-offset-2;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .display-hero {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 6vw, 5.75rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+
+  .display-page {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3vw, 2.85rem);
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    overflow-wrap: break-word;
+  }
+
+  .display-kpi {
+    font-family: var(--font-display);
+    font-size: clamp(1.625rem, 2.5vw, 2.5rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+}
+
+/* Custom monochrome scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f5f5f5;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d4d4;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #737373;
+}
