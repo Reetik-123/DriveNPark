@@ -105,7 +105,7 @@ export const ProfilePage = () => {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/settings"
-            className="px-4 py-2 rounded-full border border-neutral-200 hover:border-black text-xs font-semibold text-neutral-800 transition-colors flex items-center gap-1.5"
+            className="px-4 py-2 rounded-[10px] border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] transition-colors flex items-center gap-1.5"
           >
             <Settings className="w-3.5 h-3.5" />
             <span>Account Settings</span>
@@ -113,7 +113,7 @@ export const ProfilePage = () => {
           <button
             type="button"
             onClick={() => setIsEditing(!isEditing)}
-            className="px-4 py-2 rounded-full bg-black text-white hover:bg-neutral-800 text-xs font-semibold transition-colors flex items-center gap-1.5"
+            className="px-4 py-2 rounded-[10px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-xs font-semibold transition-colors flex items-center gap-1.5"
           >
             <Edit3 className="w-3.5 h-3.5" />
             <span>{isEditing ? 'Cancel Edit' : 'Edit Profile'}</span>

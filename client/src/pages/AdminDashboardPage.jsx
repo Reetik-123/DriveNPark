@@ -30,6 +30,7 @@ import {
   BarChart3,
   X,
   Check,
+  Layers,
 } from 'lucide-react';
 
 export const AdminDashboardPage = () => {
@@ -494,87 +495,106 @@ export const AdminDashboardPage = () => {
           TAB 1: OVERVIEW (Sheet 20)
       ========================================================================= */}
       {activeTab === 'overview' && (
-        <div className="space-y-8">
-          {/* Dark OXI-Inspired Platform Control Center Hero */}
-          <section className="bg-[#0A0A0A] text-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 border border-white/10 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-2 min-w-0">
-                <span className="eyebrow text-neutral-400 block">
-                  ADMIN // PLATFORM CONTROL
-                </span>
-                <h1 className="display-page font-bold text-white">
-                  Admin Dashboard.
-                </h1>
-                <p className="text-xs sm:text-sm text-neutral-400 max-w-xl">
-                  Monitor platform activity, manage listings moderation, and review performance.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={loadMetrics}
-                className="p-2.5 rounded-full border border-white/20 text-neutral-300 hover:text-white hover:bg-white/10 transition self-start sm:self-auto"
-                title="Refresh Metrics"
-              >
-                <RefreshCw className="w-4 h-4" />
-              </button>
+        <div className="space-y-6">
+          {/* 1. Admin Control Header Card */}
+          <section className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-subtle p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EEF2FF] border border-[#C7D2FE] text-[#4F46E5] font-mono text-[10px] font-semibold tracking-[0.12em] uppercase">
+                ADMIN // PLATFORM CONTROL
+              </span>
+              <h1 className="font-display text-2xl sm:text-[28px] font-extrabold text-[#0F172A] tracking-[-0.02em]">
+                Admin Dashboard
+              </h1>
+              <p className="text-xs sm:text-sm text-[#475569] max-w-xl">
+                Monitor platform activity, manage listings moderation, and oversee provider verifications.
+              </p>
             </div>
 
-            {/* 4-Column Hairline Operational Metric Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/15 border-t border-white/15 pt-6 gap-y-5 sm:gap-y-0">
-              <div
-                onClick={() => setActiveTab('documents')}
-                className="pr-4 cursor-pointer group"
-              >
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400 block">
-                  01 // Pending Docs
-                </span>
-                <div className="display-kpi font-bold text-white mt-2">{metrics.pendingDocs}</div>
-                <span className="text-[11px] text-amber-400 font-semibold block mt-1 group-hover:underline">
-                  Awaiting review →
-                </span>
-              </div>
-
-              <div
-                onClick={() => setActiveTab('listings')}
-                className="sm:pl-6 pr-4 cursor-pointer group"
-              >
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400 block">
-                  02 // Pending Listings
-                </span>
-                <div className="display-kpi font-bold text-white mt-2">{metrics.pendingListings}</div>
-                <span className="text-[11px] text-amber-400 font-semibold block mt-1 group-hover:underline">
-                  Needs moderation →
-                </span>
-              </div>
-
-              <div
-                onClick={() => setActiveTab('complaints')}
-                className="sm:pl-6 pr-4 cursor-pointer group"
-              >
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400 block">
-                  03 // Open Complaints
-                </span>
-                <div className="display-kpi font-bold text-white mt-2">{metrics.openComplaints}</div>
-                <span className="text-[11px] text-neutral-400 block mt-1 group-hover:underline">
-                  Active disputes →
-                </span>
-              </div>
-
-              <div
-                onClick={() => setActiveTab('payments')}
-                className="sm:pl-6 cursor-pointer group"
-              >
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400 block">
-                  04 // Total Payments
-                </span>
-                <div className="display-kpi font-bold text-white mt-2">{metrics.totalPayments}</div>
-                <span className="text-[11px] text-emerald-400 font-semibold block mt-1 group-hover:underline">
-                  Platform volume →
-                </span>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={loadMetrics}
+              className="p-2.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors self-start sm:self-auto"
+              title="Refresh Metrics"
+              aria-label="Refresh Metrics"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
           </section>
+
+          {/* 2. 4-Column Platform KPI Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div
+              onClick={() => setActiveTab('documents')}
+              className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-subtle p-5 flex flex-col justify-between gap-3 cursor-pointer hover:border-[#4F46E5] transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">
+                  01 // PENDING DOCS
+                </span>
+                <div className="w-9 h-9 rounded-[10px] bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="font-mono text-3xl font-extrabold text-[#0F172A] tabular-nums">
+                {metrics.pendingDocs}
+              </div>
+              <span className="text-xs text-[#4F46E5] font-semibold">Awaiting review →</span>
+            </div>
+
+            <div
+              onClick={() => setActiveTab('listings')}
+              className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-subtle p-5 flex flex-col justify-between gap-3 cursor-pointer hover:border-[#F59E0B] transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">
+                  02 // PENDING LISTINGS
+                </span>
+                <div className="w-9 h-9 rounded-[10px] bg-[#FFFBEB] text-[#F59E0B] flex items-center justify-center">
+                  <Layers className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="font-mono text-3xl font-extrabold text-[#0F172A] tabular-nums">
+                {metrics.pendingListings}
+              </div>
+              <span className="text-xs text-[#92400E] font-semibold">Needs moderation →</span>
+            </div>
+
+            <div
+              onClick={() => setActiveTab('complaints')}
+              className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-subtle p-5 flex flex-col justify-between gap-3 cursor-pointer hover:border-[#EF4444] transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">
+                  03 // OPEN COMPLAINTS
+                </span>
+                <div className="w-9 h-9 rounded-[10px] bg-[#FEF2F2] text-[#EF4444] flex items-center justify-center">
+                  <AlertTriangle className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="font-mono text-3xl font-extrabold text-[#0F172A] tabular-nums">
+                {metrics.openComplaints}
+              </div>
+              <span className="text-xs text-[#991B1B] font-semibold">Active disputes →</span>
+            </div>
+
+            <div
+              onClick={() => setActiveTab('payments')}
+              className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-subtle p-5 flex flex-col justify-between gap-3 cursor-pointer hover:border-[#10B981] transition-all"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">
+                  04 // TOTAL PAYMENTS
+                </span>
+                <div className="w-9 h-9 rounded-[10px] bg-[#ECFDF5] text-[#10B981] flex items-center justify-center">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="font-mono text-3xl font-extrabold text-[#0F172A] tabular-nums">
+                {metrics.totalPayments}
+              </div>
+              <span className="text-xs text-[#065F46] font-semibold">Platform volume →</span>
+            </div>
+          </div>
 
           {/* Recent Activity / Audit Stream */}
           <div className="space-y-4">
@@ -595,24 +615,37 @@ export const AdminDashboardPage = () => {
               </div>
             ) : (
               <div className="bg-white rounded-2xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden">
-                {auditLogs.slice(0, 8).map((log) => (
-                  <div key={log._id} className="p-4 flex items-center justify-between gap-4 text-xs">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center shrink-0">
-                        <Clock className="w-4 h-4 text-neutral-500" />
+                {auditLogs.slice(0, 8).map((log) => {
+                  const targetLabel = log.targetListing?.title
+                    ? `Listing: ${log.targetListing.title}`
+                    : log.targetUser?.name || log.targetUser?.email
+                    ? `User: ${log.targetUser.name || log.targetUser.email}`
+                    : log.targetComplaint?.title
+                    ? `Complaint: ${log.targetComplaint.title}`
+                    : log.targetAppeal?._id
+                    ? `Appeal: ${String(log.targetAppeal._id).slice(-6)}`
+                    : 'Platform Record';
+                  return (
+                    <div key={log._id} className="p-4 flex items-center justify-between gap-4 text-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#4F46E5] flex items-center justify-center shrink-0">
+                          <Clock className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-bold text-[#0F172A] block truncate">
+                            {log.actionType || log.action || 'MODERATION_ACTION'}
+                          </span>
+                          <span className="text-[11px] text-[#475569] block truncate">
+                            {targetLabel} • Admin: {log.moderator?.name || log.adminUser?.name || 'System'}
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="font-bold text-neutral-900 block">{log.action}</span>
-                        <span className="text-[11px] text-neutral-500">
-                          Target: {log.targetType} ({log.targetId?.slice(-6)}) • Admin: {log.adminUser?.name || 'System'}
-                        </span>
-                      </div>
+                      <span className="font-mono text-[11px] text-[#94A3B8] shrink-0">
+                        {new Date(log.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </span>
                     </div>
-                    <span className="text-[11px] text-neutral-400 shrink-0">
-                      {new Date(log.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -679,7 +712,7 @@ export const AdminDashboardPage = () => {
                       <button
                         type="button"
                         onClick={() => handleApproveListing(l._id)}
-                        className="px-5 py-2.5 rounded-full bg-black text-white text-xs font-semibold hover:bg-neutral-800 transition shadow-sm"
+                        className="px-5 py-2.5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors shadow-xs"
                       >
                         Approve Listing
                       </button>
@@ -1228,19 +1261,32 @@ export const AdminDashboardPage = () => {
                 No audit logs available.
               </div>
             ) : (
-              auditLogs.map((log) => (
-                <div key={log._id} className="p-4 flex items-center justify-between gap-4 text-xs">
-                  <div>
-                    <span className="font-bold text-neutral-900 block">{log.action}</span>
-                    <span className="text-[11px] text-neutral-500">
-                      Target: {log.targetType} • ID: {log.targetId} • Reason: {log.details?.reason || 'Standard administrative action'}
+              auditLogs.map((log) => {
+                const targetSummary = log.targetListing?.title
+                  ? `Listing: ${log.targetListing.title}`
+                  : log.targetUser?.name || log.targetUser?.email
+                  ? `User: ${log.targetUser.name || log.targetUser.email}`
+                  : log.targetComplaint?.title
+                  ? `Complaint: ${log.targetComplaint.title}`
+                  : log.targetAppeal?._id
+                  ? `Appeal: ${String(log.targetAppeal._id).slice(-6)}`
+                  : 'Platform';
+                return (
+                  <div key={log._id} className="p-4 flex items-center justify-between gap-4 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-bold text-[#0F172A] block">
+                        {log.actionType || log.action || 'MODERATION_ACTION'}
+                      </span>
+                      <span className="text-[11px] text-[#475569] block truncate">
+                        {targetSummary} • Moderator: {log.moderator?.name || 'System'} • Reason: {log.reason || log.details?.reason || 'Standard administrative action'}
+                      </span>
+                    </div>
+                    <span className="font-mono text-[11px] text-[#94A3B8] shrink-0">
+                      {new Date(log.createdAt).toLocaleString()}
                     </span>
                   </div>
-                  <span className="text-[11px] text-neutral-400 shrink-0">
-                    {new Date(log.createdAt).toLocaleString()}
-                  </span>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

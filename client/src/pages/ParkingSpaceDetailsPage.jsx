@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import GoogleMapComponent from '../components/GoogleMapComponent';
+import LeafletMapComponent from '../components/LeafletMapComponent';
 import { getListingPhotos, handleImageError } from '../utils/imageHelper';
 import { formatListingLocation } from '../utils/textHelper';
 import {
@@ -21,6 +21,10 @@ import {
   Layers,
   Sparkles,
   ExternalLink,
+  Navigation,
+  Crosshair,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 
 const TIME_OPTIONS = [
@@ -61,6 +65,13 @@ export const ParkingSpaceDetailsPage = () => {
   const [endTime, setEndTime] = useState('12:00 PM');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
+
+  // OSRM Driving Directions State
+  const [originAddress, setOriginAddress] = useState('');
+  const [originCoords, setOriginCoords] = useState(null);
+  const [routeData, setRouteData] = useState(null);
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeError, setRouteError] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -363,29 +374,195 @@ export const ParkingSpaceDetailsPage = () => {
             </p>
           </div>
 
-          {/* Location Map Section */}
-          <div className="space-y-3 pt-2">
+          {/* Location & OSRM Driving Directions Section */}
+          <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-neutral-900">Location</h3>
+              <h3 className="text-base font-bold text-[#0F172A]">Location &amp; Driving Directions</h3>
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                  locationAddress
-                )}`}
+                href={`https://www.openstreetmap.org/?mlat=${mapCenter.lat}&mlon=${mapCenter.lng}#map=16/${mapCenter.lat}/${mapCenter.lng}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-semibold text-neutral-700 hover:text-black flex items-center gap-1"
+                className="text-xs font-semibold text-[#2563EB] hover:underline flex items-center gap-1"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>View on Map</span>
+                <span>View on OpenStreetMap</span>
               </a>
             </div>
 
-            <div className="w-full h-48 rounded-2xl overflow-hidden border border-neutral-200">
-              <GoogleMapComponent
+            {/* Starting Point & Directions Controls */}
+            <div className="bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] p-4 space-y-3">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!originAddress.trim()) {
+                    setRouteError('Please enter a starting address or use your current location.');
+                    return;
+                  }
+                  setRouteLoading(true);
+                  setRouteError('');
+                  try {
+                    const geoRes = await api.get(
+                      `/location/geocode?address=${encodeURIComponent(originAddress.trim())}`
+                    );
+                    const start = geoRes.data?.location;
+                    if (!start) {
+                      throw new Error('Could not resolve starting address.');
+                    }
+                    setOriginCoords({ lat: start.lat, lng: start.lng });
+
+                    const dirRes = await api.post('/location/directions', {
+                      originLat: start.lat,
+                      originLng: start.lng,
+                      listingId: listing._id,
+                    });
+                    if (!dirRes.data?.road) {
+                      setRouteData(null);
+                      setRouteError(dirRes.data?.routingError || 'No driving route could be found.');
+                    } else {
+                      setRouteData(dirRes.data.road);
+                    }
+                  } catch (err) {
+                    setRouteData(null);
+                    setRouteError(
+                      err.response?.data?.message || err.message || 'Unable to compute driving route.'
+                    );
+                  } finally {
+                    setRouteLoading(false);
+                  }
+                }}
+                className="flex flex-col sm:flex-row gap-2"
+              >
+                <input
+                  type="text"
+                  value={originAddress}
+                  onChange={(e) => setOriginAddress(e.target.value)}
+                  placeholder="Enter starting address (e.g. Sector 17, Chandigarh)..."
+                  className="flex-1 px-3.5 py-2 rounded-[10px] border border-[#CBD5E1] bg-white text-xs text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#2563EB]"
+                />
+                <button
+                  type="button"
+                  disabled={routeLoading}
+                  onClick={() => {
+                    if (!navigator.geolocation) {
+                      setRouteError('Geolocation is not supported by your browser.');
+                      return;
+                    }
+                    setRouteLoading(true);
+                    setRouteError('');
+                    navigator.geolocation.getCurrentPosition(
+                      async (pos) => {
+                        const start = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                        setOriginCoords(start);
+                        setOriginAddress('My Current Location');
+                        try {
+                          const dirRes = await api.post('/location/directions', {
+                            originLat: start.lat,
+                            originLng: start.lng,
+                            listingId: listing._id,
+                          });
+                          if (!dirRes.data?.road) {
+                            setRouteData(null);
+                            setRouteError(dirRes.data?.routingError || 'No driving route could be found.');
+                          } else {
+                            setRouteData(dirRes.data.road);
+                          }
+                        } catch (err) {
+                          setRouteData(null);
+                          setRouteError(
+                            err.response?.data?.message || err.message || 'Unable to compute driving route.'
+                          );
+                        } finally {
+                          setRouteLoading(false);
+                        }
+                      },
+                      (geoErr) => {
+                        setRouteLoading(false);
+                        setRouteError(`Unable to retrieve your location: ${geoErr.message}`);
+                      }
+                    );
+                  }}
+                  className="px-3.5 py-2 rounded-[10px] border border-[#E2E8F0] bg-white hover:bg-[#F1F5F9] text-xs font-semibold text-[#0F172A] flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+                >
+                  <Crosshair className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>Current Location</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={routeLoading}
+                  className="px-4 py-2 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+                >
+                  {routeLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Navigation className="w-3.5 h-3.5" />
+                  )}
+                  <span>{routeLoading ? 'Routing...' : 'Get Directions'}</span>
+                </button>
+              </form>
+
+              {routeError && (
+                <div className="p-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{routeError}</span>
+                </div>
+              )}
+
+              {routeData && (
+                <div className="bg-white rounded-xl border border-[#E2E8F0] p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-4">
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8] block">
+                          Driving Distance
+                        </span>
+                        <span className="font-mono text-sm font-bold text-[#0F172A]">
+                          {routeData.roadDistanceKm} km
+                        </span>
+                      </div>
+                      <div className="h-6 w-px bg-[#E2E8F0]" />
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8] block">
+                          Est. Travel Time
+                        </span>
+                        <span className="font-mono text-sm font-bold text-[#2563EB]">
+                          {routeData.durationText}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-medium text-[#475569]">
+                      {routeData.description}
+                    </span>
+                  </div>
+
+                  {Array.isArray(routeData.steps) && routeData.steps.length > 0 && (
+                    <div className="pt-2 border-t border-[#F1F5F9] max-h-40 overflow-y-auto space-y-1.5">
+                      {routeData.steps.map((step, idx) => (
+                        <div key={idx} className="flex items-center justify-between gap-3 text-[11px] text-[#475569]">
+                          <span>
+                            <strong className="font-mono text-[#0F172A] mr-1.5">{idx + 1}.</strong>
+                            {step.instruction}
+                          </span>
+                          <span className="font-mono text-[#94A3B8] shrink-0">
+                            {step.distanceMeters >= 1000
+                              ? `${(step.distanceMeters / 1000).toFixed(1)} km`
+                              : `${step.distanceMeters} m`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className={`w-full ${routeData ? 'h-72 sm:h-80' : 'h-56'} rounded-2xl overflow-hidden border border-[#E2E8F0] transition-all`}>
+              <LeafletMapComponent
                 center={mapCenter}
-                zoom={14}
+                zoom={15}
                 listings={[listing]}
                 selectedListing={listing}
+                userLocation={originCoords}
+                activeRoute={routeData}
               />
             </div>
           </div>

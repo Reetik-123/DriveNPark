@@ -23,6 +23,7 @@ export const LandingPage = () => {
   const navigate = useNavigate();
   const { isAuthenticated, role } = useAuth();
   const [activeTab, setActiveTab] = useState('map'); // 'map' | 'list'
+  const [heroQuery, setHeroQuery] = useState('');
 
   const handleSearchSubmit = (query) => {
     if (query && query.trim()) {
@@ -33,51 +34,65 @@ export const LandingPage = () => {
   };
 
   return (
-    <div className="bg-white text-neutral-900 selection:bg-neutral-900 selection:text-white font-sans antialiased overflow-x-hidden">
+    <div className="bg-white text-[#0F172A] selection:bg-[#2563EB] selection:text-white font-sans antialiased overflow-x-hidden">
       {/* ======================================================== */}
-      {/* SECTION 2: HERO SECTION (DARK / BLACK BACKGROUND)       */}
+      {/* SECTION 2: HERO SECTION (WARM ALABASTER + COBALT CTA)    */}
       {/* ======================================================== */}
-      <section className="relative bg-[#000000] text-white pt-12 pb-20 sm:pt-20 sm:pb-32 overflow-hidden border-b border-white/10">
-        {/* Subtle Ambient Radial Lighting */}
-        <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-white/[0.03] rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 left-10 w-[500px] h-[500px] bg-white/[0.02] rounded-full blur-3xl pointer-events-none" />
+      <section className="relative bg-[#F8FAFC] text-[#0F172A] pt-12 pb-20 sm:pt-20 sm:pb-28 overflow-hidden border-b border-[#E2E8F0]">
+        {/* Subtle Cobalt Ambient Glow */}
+        <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-[#2563EB]/[0.05] rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Content */}
             <div className="lg:col-span-5 text-left space-y-6">
               {/* Top Tagline */}
-              <div className="flex items-center gap-2.5">
-                <span className="w-6 h-px bg-white/40" />
-                <span className="eyebrow text-neutral-400">
-                  01 // SMART PARKING MARKETPLACE
-                </span>
-              </div>
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] font-mono text-[11px] font-semibold uppercase tracking-[0.06em]">
+                01 // SMART PARKING MARKETPLACE
+              </span>
 
               {/* Main Oversized Display Headline */}
-              <h1 className="font-display text-5xl sm:text-6xl lg:text-[76px] font-bold tracking-[-0.035em] text-white leading-[0.98]">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[64px] font-extrabold tracking-[-0.03em] text-[#0F172A] leading-[1.02]">
                 Find and book <br />
                 parking spaces <br />
                 near you.
               </h1>
 
               {/* Subheadline */}
-              <p className="text-neutral-400 text-sm sm:text-base leading-relaxed max-w-md">
+              <p className="text-[#475569] text-sm sm:text-base leading-relaxed max-w-md">
                 Discover available, privately owned parking spaces near your destination.
                 Book in advance, pay securely, and park with confidence.
               </p>
 
-              {/* Action Buttons */}
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              {/* Quick Search Bar */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSearchSubmit(heroQuery);
+                }}
+                className="flex flex-col sm:flex-row gap-2 bg-white p-1.5 rounded-2xl border border-[#E2E8F0] shadow-card max-w-md"
+              >
+                <div className="flex items-center gap-2.5 px-3 py-2 flex-1">
+                  <Search className="w-4 h-4 text-[#94A3B8] shrink-0" />
+                  <input
+                    type="text"
+                    value={heroQuery}
+                    onChange={(e) => setHeroQuery(e.target.value)}
+                    placeholder="City, area, or landmark..."
+                    className="w-full text-sm text-[#0F172A] placeholder-[#94A3B8] focus:outline-none bg-transparent"
+                  />
+                </div>
                 <button
-                  type="button"
-                  onClick={() => navigate('/listings')}
-                  className="px-6 py-3.5 rounded-full bg-white text-black hover:bg-neutral-200 font-semibold text-sm transition-all inline-flex items-center gap-2 group shadow-lg"
+                  type="submit"
+                  className="px-5 py-2.5 rounded-[10px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] font-semibold text-sm transition-all inline-flex items-center justify-center gap-1.5 shrink-0"
                 >
-                  <span>Find Parking</span>
-                  <span className="transition-transform group-hover:translate-x-1">→</span>
+                  <span>Search Spaces</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
+              </form>
 
+              {/* Secondary Action */}
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -89,25 +104,25 @@ export const LandingPage = () => {
                       navigate('/register');
                     }
                   }}
-                  className="px-6 py-3.5 rounded-full bg-transparent border border-white/30 text-white hover:border-white hover:bg-white/5 font-semibold text-sm transition-all"
+                  className="px-5 py-2.5 rounded-[10px] bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F1F5F9] font-semibold text-xs sm:text-sm transition-all"
                 >
                   List Your Space
                 </button>
               </div>
 
               {/* Hairline Architectural Spec Strip */}
-              <div className="pt-6 mt-4 border-t border-white/15 grid grid-cols-3 gap-4">
+              <div className="pt-5 mt-2 border-t border-[#E2E8F0] grid grid-cols-3 gap-4">
                 <div>
-                  <span className="font-mono text-[10px] text-neutral-500 block">01 // BOOKING</span>
-                  <span className="text-xs font-semibold text-neutral-200">Instant Reserve</span>
+                  <span className="font-mono text-[10px] text-[#94A3B8] block">01 // BOOKING</span>
+                  <span className="text-xs font-semibold text-[#0F172A]">Instant Reserve</span>
                 </div>
                 <div>
-                  <span className="font-mono text-[10px] text-neutral-500 block">02 // TRUST</span>
-                  <span className="text-xs font-semibold text-neutral-200">Verified Hosts</span>
+                  <span className="font-mono text-[10px] text-[#94A3B8] block">02 // TRUST</span>
+                  <span className="text-xs font-semibold text-[#0F172A]">Verified Hosts</span>
                 </div>
                 <div>
-                  <span className="font-mono text-[10px] text-neutral-500 block">03 // PRICING</span>
-                  <span className="text-xs font-semibold text-neutral-200">AI Fair Rates</span>
+                  <span className="font-mono text-[10px] text-[#94A3B8] block">03 // PRICING</span>
+                  <span className="text-xs font-semibold text-[#0F172A]">AI Fair Rates</span>
                 </div>
               </div>
             </div>

@@ -79,62 +79,71 @@ export const FinderDashboardPage = () => {
   const recentBookings = bookings.slice(0, 4);
 
   return (
-    <div className="py-6 sm:py-8 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 min-w-0">
-      {/* Dark OXI-Inspired Editorial Command Hero */}
-      <section className="bg-[#0A0A0A] text-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 border border-white/10 space-y-6">
+    <div className="py-6 sm:py-8 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 min-w-0">
+      {/* 1. Welcome & Quick-Search Card */}
+      <section className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-subtle p-6 sm:p-7 space-y-6">
         <div className="space-y-2">
-          <span className="eyebrow text-neutral-400 block">
-            FINDER // 01 — COMMAND
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] font-mono text-[10px] font-semibold tracking-[0.12em] uppercase">
+            FINDER // DRIVER CONSOLE
           </span>
-          <h1 className="display-page font-bold text-white">
+          <h1 className="font-display text-2xl sm:text-[28px] font-extrabold text-[#0F172A] tracking-[-0.02em]">
             Welcome back, {currentUser?.name || 'Driver'}.
           </h1>
-          <p className="text-xs sm:text-sm text-neutral-400 max-w-2xl">
-            Find parking, manage your bookings, and keep track of your activity.
+          <p className="text-xs sm:text-sm text-[#475569] max-w-2xl">
+            Find verified parking spaces near your destination, manage active bookings, and track reservations.
           </p>
         </div>
 
-        {/* Integrated High-Contrast Search Bar */}
         <form onSubmit={handleSearch} className="relative">
-          <div className="flex items-center bg-white rounded-2xl p-2 transition-all focus-within:ring-2 focus-within:ring-white/40">
-            <div className="pl-3 sm:pl-4 text-neutral-400 shrink-0">
-              <MapPin className="w-5 h-5 text-neutral-500" />
+          <div className="flex items-center bg-[#F8FAFC] rounded-[12px] border border-[#E2E8F0] p-1.5 transition-all focus-within:bg-white focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15">
+            <div className="pl-3 sm:pl-4 text-[#94A3B8] shrink-0">
+              <MapPin className="w-5 h-5" />
             </div>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Find parking by area, city or landmark..."
-              className="w-full px-3 sm:px-4 py-2 text-xs sm:text-sm text-neutral-900 bg-transparent placeholder-neutral-400 focus:outline-none"
+              className="w-full px-3 sm:px-4 py-2 text-xs sm:text-sm text-[#0F172A] bg-transparent placeholder-[#94A3B8] focus:outline-none"
             />
             <button
               type="submit"
-              className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-black text-white hover:bg-neutral-800 font-semibold text-xs sm:text-sm transition-all flex items-center gap-2 shrink-0"
+              className="px-5 py-2.5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs sm:text-[13px] transition-colors flex items-center gap-2 shrink-0 shadow-xs"
             >
               <Search className="w-4 h-4 stroke-[2.2]" />
               <span className="hidden sm:inline">Find Parking</span>
             </button>
           </div>
         </form>
-
-        {/* 4-Column Hairline KPI Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/15 border-t border-white/15 pt-6 gap-y-4 sm:gap-y-0">
-          {[
-            { label: 'Total Bookings', value: totalBookings, sub: 'Lifetime reservations' },
-            { label: 'Active / Upcoming', value: activeUpcoming, sub: 'Confirmed or pending' },
-            { label: 'Completed Trips', value: completedTrips, sub: 'Eligible for review' },
-            { label: 'Price Offers', value: activeOffers, sub: 'Pending host response' },
-          ].map((stat, i) => (
-            <div key={stat.label} className={`${i > 0 ? 'sm:pl-6' : ''} pr-4`}>
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400 block">
-                {stat.label}
-              </span>
-              <div className="display-kpi font-bold text-white mt-2">{stat.value}</div>
-              <p className="text-[11px] text-neutral-500 mt-1">{stat.sub}</p>
-            </div>
-          ))}
-        </div>
       </section>
+
+      {/* 2. 4-Column KPI Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {[
+          { label: '01 // TOTAL BOOKINGS', value: totalBookings, sub: 'Lifetime reservations', icon: Calendar, iconBg: 'bg-[#EFF6FF] text-[#2563EB]' },
+          { label: '02 // ACTIVE / UPCOMING', value: activeUpcoming, sub: 'Confirmed or pending', icon: Clock, iconBg: 'bg-[#FFFBEB] text-[#F59E0B]' },
+          { label: '03 // COMPLETED TRIPS', value: completedTrips, sub: 'Eligible for review', icon: CheckCircle2, iconBg: 'bg-[#ECFDF5] text-[#10B981]' },
+          { label: '04 // PRICE OFFERS', value: activeOffers, sub: 'Pending host response', icon: Tag, iconBg: 'bg-[#EEF2FF] text-[#4F46E5]' },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div key={stat.label} className="bg-white rounded-[16px] border border-[#E2E8F0] p-5 shadow-subtle flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]">
+                  {stat.label}
+                </span>
+                <div className={`w-9 h-9 rounded-[10px] flex items-center justify-center ${stat.iconBg}`}>
+                  <Icon className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="font-mono text-3xl font-extrabold text-[#0F172A] tabular-nums tracking-[-0.02em]">
+                {stat.value}
+              </div>
+              <p className="text-xs text-[#475569]">{stat.sub}</p>
+            </div>
+          );
+        })}
+      </div>
 
       {/* Two-Column Section: Recent Bookings & Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

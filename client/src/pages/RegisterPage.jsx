@@ -83,80 +83,48 @@ export const RegisterPage = () => {
   ];
 
   return (
-    <div className="min-h-[calc(100vh-4.5rem)] grid grid-cols-1 lg:grid-cols-12 bg-white text-neutral-900">
-      {/* Left 50%: Pure Black OXI-Inspired Editorial Panel */}
-      <section className="lg:col-span-6 bg-[#000000] text-white px-6 sm:px-12 lg:px-16 py-12 sm:py-16 lg:py-20 flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-white/10">
-        <div className="space-y-8 relative z-10 max-w-lg">
-          <div className="flex items-center gap-3">
-            <span className="w-6 h-px bg-white/40" />
-            <span className="eyebrow text-neutral-400">01 // CREATE ACCOUNT</span>
+    <div className="min-h-[calc(100vh-4rem)] bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-[440px] bg-white rounded-[20px] border border-[#E2E8F0] shadow-card p-7 sm:p-8 space-y-5">
+        {/* Header with Cobalt Logo Mark */}
+        <div className="text-center space-y-3">
+          <div className="w-11 h-11 rounded-[12px] bg-[#2563EB] text-white flex items-center justify-center font-extrabold text-xl mx-auto shadow-xs">
+            P
           </div>
-
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.035em] leading-[1.02] text-white">
-            Join the smart<br />parking network.
-          </h1>
-
-          <p className="text-sm sm:text-base text-neutral-400 leading-relaxed max-w-md">
-            Create an account to reserve verified parking spots in seconds or monetize your unused driveway.
-          </p>
-        </div>
-
-        {/* Numbered Architectural Spec Rows */}
-        <div className="mt-12 pt-8 border-t border-white/15 divide-y divide-white/10 relative z-10 max-w-lg">
-          {benefits.map((b, idx) => (
-            <div key={b} className="py-3.5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <span className="font-mono text-[11px] text-neutral-500 tabular-nums">
-                  0{idx + 1}
-                </span>
-                <span className="text-xs sm:text-sm font-medium text-neutral-200">
-                  {b}
-                </span>
-              </div>
-              <CheckCircle2 className="w-4 h-4 text-white/70 shrink-0" />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Right 50%: Crisp White Architectural Form Panel */}
-      <section className="lg:col-span-6 bg-white px-6 sm:px-12 lg:px-16 py-12 sm:py-16 flex items-center justify-center relative">
-        <div className="w-full max-w-md space-y-5">
-          <div className="space-y-1.5 border-b border-neutral-200 pb-4">
-            <span className="eyebrow text-neutral-400 block">ONBOARDING</span>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
-              Create Account
-            </h2>
-            <p className="text-xs text-neutral-500">
-              Choose your account type and start in seconds.
+          <div className="space-y-1">
+            <h1 className="font-display text-2xl font-extrabold text-[#0F172A] tracking-[-0.02em]">
+              Create your account
+            </h1>
+            <p className="text-xs sm:text-sm text-[#475569]">
+              Join DriveNPark as a Driver or Space Owner
             </p>
           </div>
+        </div>
 
-              {/* Role Toggle: Renter / Owner */}
-              <div className="flex rounded-xl bg-neutral-100 p-1">
-                <button
-                  type="button"
-                  onClick={() => setRole('FINDER')}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    role === 'FINDER'
-                      ? 'bg-white text-black shadow-xs font-bold'
-                      : 'text-neutral-500 hover:text-black'
-                  }`}
-                >
-                  Renter
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole('PROVIDER')}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    role === 'PROVIDER'
-                      ? 'bg-white text-black shadow-xs font-bold'
-                      : 'text-neutral-500 hover:text-black'
-                  }`}
-                >
-                  Owner
-                </button>
-              </div>
+        {/* Role Selector Pill */}
+        <div className="p-1 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0] grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => setRole('FINDER')}
+            className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+              role === 'FINDER'
+                ? 'bg-white text-[#2563EB] shadow-xs'
+                : 'text-[#475569] hover:text-[#0F172A]'
+            }`}
+          >
+            I want to Park
+          </button>
+          <button
+            type="button"
+            onClick={() => setRole('PROVIDER')}
+            className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+              role === 'PROVIDER'
+                ? 'bg-white text-[#2563EB] shadow-xs'
+                : 'text-[#475569] hover:text-[#0F172A]'
+            }`}
+          >
+            I want to List a Space
+          </button>
+        </div>
 
               {errorMessage && (
                 <div className="p-3 rounded-xl bg-red-50 text-red-700 text-xs flex items-start gap-2">
@@ -239,7 +207,7 @@ export const RegisterPage = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 rounded-full bg-black text-white hover:bg-neutral-800 disabled:bg-neutral-400 font-semibold text-sm transition-all shadow-sm mt-2"
+                  className="w-full py-3 rounded-[10px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] disabled:opacity-50 font-semibold text-sm transition-all shadow-xs mt-2"
                 >
                   {loading ? 'Creating Account...' : 'Create Account'}
                 </button>
@@ -248,9 +216,9 @@ export const RegisterPage = () => {
               {/* Divider */}
               <div className="relative flex items-center justify-center pt-1">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-neutral-200" />
+                  <div className="w-full border-t border-[#E2E8F0]" />
                 </div>
-                <span className="relative bg-white px-3 text-[11px] text-neutral-400 font-medium">
+                <span className="relative bg-white px-3 text-[11px] text-[#94A3B8] font-medium">
                   Or continue with
                 </span>
               </div>
@@ -259,7 +227,7 @@ export const RegisterPage = () => {
               <button
                 type="button"
                 onClick={() => success('Google registration demo mode.')}
-                className="w-full py-2.5 rounded-full border border-neutral-200 hover:border-neutral-400 bg-white text-neutral-700 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-[10px] border border-[#E2E8F0] hover:bg-[#F8FAFC] bg-white text-[#0F172A] font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24">
                   <path
@@ -283,17 +251,16 @@ export const RegisterPage = () => {
               </button>
 
               {/* Bottom Login Link */}
-              <p className="text-center text-xs text-neutral-500 pt-1">
+              <p className="text-center text-xs text-[#475569] pt-1">
                 Already have an account?{' '}
                 <Link
                   to="/login"
-                  className="font-bold text-neutral-900 hover:underline"
+                  className="font-semibold text-[#2563EB] hover:underline"
                 >
                   Sign in
                 </Link>
               </p>
-        </div>
-      </section>
+      </div>
     </div>
   );
 };

@@ -12,9 +12,19 @@ import {
   CheckCheck,
 } from 'lucide-react';
 
-export const ProviderTopbar = ({ onOpenMobileMenu }) => {
+const TAB_LABELS = {
+  dashboard: 'Dashboard',
+  listings: 'My Listings',
+  add: 'Add Space',
+  bookings: 'Bookings',
+  earnings: 'Earnings',
+  verification: 'Verification & Docs',
+  negotiations: 'Negotiations',
+};
+
+export const ProviderTopbar = ({ onOpenMobileMenu, activeTab = 'dashboard' }) => {
   const navigate = useNavigate();
-  const { currentUser, isAuthenticated, logout } = useAuth();
+  const { currentUser, logout } = useAuth();
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useSocket();
 
   const [showNotifications, setShowNotifications] = useState(false);
@@ -40,54 +50,68 @@ export const ProviderTopbar = ({ onOpenMobileMenu }) => {
     ? currentUser.name.trim().charAt(0).toUpperCase()
     : 'H';
 
-  return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200 h-16 sm:h-20 px-4 sm:px-8 flex items-center justify-between">
-      {/* Mobile Drawer Trigger */}
-      <button
-        type="button"
-        onClick={onOpenMobileMenu}
-        className="lg:hidden p-2 rounded-xl text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors"
-        aria-label="Open navigation"
-      >
-        <Menu className="w-5 h-5" />
-      </button>
+  const activeLabel = TAB_LABELS[activeTab] || 'Dashboard';
 
-      {/* Right Section */}
-      <div className="flex items-center gap-4 sm:gap-6 ml-auto">
+  return (
+    <header
+      className="sticky top-0 z-40 h-16 px-4 sm:px-8 flex items-center justify-between border-b border-[#E2E8F0]"
+      style={{
+        backgroundColor: 'rgba(255, 255, 255, 0.85)',
+        backdropFilter: 'blur(12px)',
+        fontFamily: "'Inter', sans-serif",
+      }}
+    >
+      {/* Left: Mobile Hamburger + Breadcrumb */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onOpenMobileMenu}
+          className="lg:hidden p-2 rounded-xl text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
+          aria-label="Open navigation"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        <nav className="flex items-center gap-2 text-xs sm:text-[13px] truncate" aria-label="Breadcrumb">
+          <span className="text-[#94A3B8] font-medium hidden sm:inline">Provider Console</span>
+          <span className="text-[#CBD5E1] hidden sm:inline">/</span>
+          <span className="text-[#0F172A] font-semibold truncate">{activeLabel}</span>
+        </nav>
+      </div>
+
+      {/* Right: Notification Bell & User Profile Pill */}
+      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
         {/* Notification Bell */}
         <div className="relative" ref={notifRef}>
           <button
             type="button"
             onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-2 rounded-full text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors"
+            className="relative p-2 rounded-full text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
             aria-label="Notifications"
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="w-[18px] h-[18px]" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-black text-white font-bold text-[10px] flex items-center justify-center">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#2563EB] ring-2 ring-white" />
             )}
           </button>
 
-          {/* Dropdown */}
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-neutral-200 shadow-2xl p-3 z-50 text-neutral-900 animate-in fade-in zoom-in-95 duration-100">
-              <div className="flex items-center justify-between pb-2.5 px-2 border-b border-neutral-100">
-                <span className="text-xs font-bold text-neutral-900">Host Notifications</span>
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-[#E2E8F0] shadow-xl p-3 z-50 text-[#0F172A]">
+              <div className="flex items-center justify-between pb-2.5 px-2 border-b border-[#F1F5F9]">
+                <span className="text-xs font-bold text-[#0F172A]">Host Notifications</span>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={markAllAsRead}
-                    className="text-[11px] font-semibold text-neutral-500 hover:text-black flex items-center gap-1"
+                    className="text-[11px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] flex items-center gap-1"
                   >
                     <CheckCheck className="w-3.5 h-3.5" /> Mark all read
                   </button>
                 )}
               </div>
-              <div className="max-h-80 overflow-y-auto divide-y divide-neutral-100 mt-1">
+              <div className="max-h-80 overflow-y-auto divide-y divide-[#F1F5F9] mt-1">
                 {notifications.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-neutral-400">
+                  <div className="py-8 text-center text-xs text-[#94A3B8]">
                     No new notifications.
                   </div>
                 ) : (
@@ -98,12 +122,14 @@ export const ProviderTopbar = ({ onOpenMobileMenu }) => {
                         if (!notif.isRead) markAsRead(notif._id);
                         setShowNotifications(false);
                       }}
-                      className="p-2.5 rounded-xl cursor-pointer text-left hover:bg-neutral-50 transition-colors"
+                      className={`p-2.5 rounded-xl cursor-pointer text-left hover:bg-[#F8FAFC] transition-colors ${
+                        !notif.isRead ? 'bg-[#EFF6FF]/60' : ''
+                      }`}
                     >
-                      <p className="text-xs font-semibold text-neutral-900 truncate">
+                      <p className="text-xs font-semibold text-[#0F172A] truncate">
                         {notif.title}
                       </p>
-                      <p className="text-[11px] text-neutral-500 line-clamp-2 mt-0.5">
+                      <p className="text-[11px] text-[#475569] line-clamp-2 mt-0.5">
                         {notif.message}
                       </p>
                     </div>
@@ -114,50 +140,45 @@ export const ProviderTopbar = ({ onOpenMobileMenu }) => {
           )}
         </div>
 
-        {/* User Menu */}
+        {/* User Profile Pill */}
         <div className="relative" ref={userMenuRef}>
           <button
             type="button"
             onClick={() => setShowUserMenu(!showUserMenu)}
-            className="flex items-center gap-2.5 p-1 pr-2.5 rounded-full hover:bg-white/10 focus-visible:ring-white/60 focus-visible:ring-offset-black transition-colors"
+            className="flex items-center gap-2.5 py-1 pl-1 pr-2.5 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] transition-colors"
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white text-black font-bold text-xs sm:text-sm flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] font-bold text-xs flex items-center justify-center shrink-0">
               {userInitial}
             </div>
 
-            <div className="hidden sm:flex flex-col text-left leading-tight">
-              <span className="text-xs sm:text-sm font-semibold text-white">
-                {currentUser?.name || 'Host'}
-              </span>
-              <span className="text-[10px] sm:text-[11px] text-neutral-400 font-medium capitalize">
-                Owner
-              </span>
-            </div>
+            <span className="hidden sm:inline text-xs font-semibold text-[#0F172A] max-w-[120px] truncate">
+              {currentUser?.name || 'Host'}
+            </span>
 
-            <ChevronDown className="w-3.5 h-3.5 text-neutral-400 stroke-[2.5]" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8]" />
           </button>
 
           {showUserMenu && (
-            <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-white border border-neutral-200 shadow-xl py-2 z-50 text-neutral-800 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-white border border-[#E2E8F0] shadow-xl py-2 z-50 text-[#0F172A]">
               <Link
                 to="/profile"
                 onClick={() => setShowUserMenu(false)}
-                className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-neutral-700 hover:text-black hover:bg-neutral-50 transition-colors"
+                className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
               >
-                <User className="w-4 h-4 text-neutral-500" />
+                <User className="w-4 h-4 text-[#64748B]" />
                 <span>My Profile</span>
               </Link>
 
               <Link
                 to="/settings"
                 onClick={() => setShowUserMenu(false)}
-                className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-neutral-700 hover:text-black hover:bg-neutral-50 transition-colors"
+                className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
               >
-                <Settings className="w-4 h-4 text-neutral-500" />
+                <Settings className="w-4 h-4 text-[#64748B]" />
                 <span>Settings</span>
               </Link>
 
-              <div className="my-1 border-t border-neutral-100" />
+              <div className="my-1 border-t border-[#F1F5F9]" />
 
               <button
                 type="button"
@@ -166,7 +187,7 @@ export const ProviderTopbar = ({ onOpenMobileMenu }) => {
                   logout();
                   navigate('/login');
                 }}
-                className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors text-left"
               >
                 <LogOut className="w-4 h-4 text-red-500" />
                 <span>Log Out</span>
@@ -180,4 +201,3 @@ export const ProviderTopbar = ({ onOpenMobileMenu }) => {
 };
 
 export default ProviderTopbar;
-

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import GoogleMapComponent from '../components/GoogleMapComponent';
+import LeafletMapComponent from '../components/LeafletMapComponent';
 import { getListingCoverPhoto, handleImageError } from '../utils/imageHelper';
 import { formatListingLocation } from '../utils/textHelper';
 import {
@@ -40,8 +40,10 @@ export const ListingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Map state
-  const [searchLocation, setSearchLocation] = useState({ lat: 12.9716, lng: 77.5946 });
+  // Map state (neutral India view until a search or listing center is resolved)
+  const [searchLocation, setSearchLocation] = useState({ lat: 20.5937, lng: 78.9629 });
+  const [mapZoom, setMapZoom] = useState(5);
+  const [userPinLocation, setUserPinLocation] = useState(null);
   const [selectedListing, setSelectedListing] = useState(null);
   const [viewMode, setViewMode] = useState('split'); // 'split' | 'map' | 'list'
 
@@ -52,14 +54,14 @@ export const ListingsPage = () => {
 
   const listingCardRefs = useRef({});
 
-  const fetchListings = async (searchCity = query) => {
+  const fetchListings = async (searchQuery = query) => {
     setLoading(true);
     setError('');
     try {
-      const cleanCity = (searchCity || '').trim();
+      const cleanQuery = (searchQuery || '').trim();
       let endpoint = `/listings?limit=50`;
-      if (cleanCity) {
-        endpoint += `&city=${encodeURIComponent(cleanCity)}`;
+      if (cleanQuery) {
+        endpoint += `&city=${encodeURIComponent(cleanQuery)}`;
       }
       if (parkingType !== 'ALL') {
         endpoint += `&parkingType=${encodeURIComponent(parkingType)}`;
@@ -69,19 +71,54 @@ export const ListingsPage = () => {
       }
 
       const res = await api.get(endpoint);
-      const data = res.data?.listings || [];
-      setListings(data);
+      let data = res.data?.listings || [];
 
       if (data.length > 0) {
-        // Set center to first listing coordinates if present
+        setListings(data);
         const firstCoord = data[0].location?.coordinates;
         if (firstCoord && firstCoord.length === 2) {
           setSearchLocation({ lat: firstCoord[1], lng: firstCoord[0] });
+          setMapZoom(13);
+        }
+        setUserPinLocation(null);
+      } else if (cleanQuery) {
+        // If direct city match returned 0, geocode locality/address via Nominatim and search nearby
+        try {
+          const geoRes = await api.get(`/location/geocode?address=${encodeURIComponent(cleanQuery)}`);
+          const geoLoc = geoRes.data?.location;
+          if (geoLoc && typeof geoLoc.lat === 'number' && typeof geoLoc.lng === 'number') {
+            setSearchLocation({ lat: geoLoc.lat, lng: geoLoc.lng });
+            setUserPinLocation({ lat: geoLoc.lat, lng: geoLoc.lng });
+            setMapZoom(13);
+
+            let nearbyEndpoint = `/listings/nearby?latitude=${geoLoc.lat}&longitude=${geoLoc.lng}&radius=15000&limit=50`;
+            if (parkingType !== 'ALL') {
+              nearbyEndpoint += `&parkingType=${encodeURIComponent(parkingType)}`;
+            }
+            if (vehicleType !== 'ALL') {
+              nearbyEndpoint += `&vehicleType=${encodeURIComponent(vehicleType)}`;
+            }
+
+            const nearbyRes = await api.get(nearbyEndpoint);
+            data = nearbyRes.data?.listings || [];
+            setListings(data);
+            if (data.length === 0) {
+              setError(`No available approved parking spaces found near "${cleanQuery}".`);
+            }
+          } else {
+            setListings([]);
+            setError(`No available approved parking spaces found in "${cleanQuery}".`);
+          }
+        } catch (geoErr) {
+          setListings([]);
+          const geoMsg =
+            geoErr.response?.data?.message ||
+            `Could not locate "${cleanQuery}" or find nearby parking spaces.`;
+          setError(geoMsg);
         }
       } else {
-        if (cleanCity) {
-          setError(`No available approved parking spaces found in "${cleanCity}".`);
-        }
+        setListings([]);
+        setUserPinLocation(null);
       }
     } catch (err) {
       console.warn('Failed to load listings:', err);
@@ -105,6 +142,7 @@ export const ListingsPage = () => {
   const handleSelectHub = (hub) => {
     setQuery(hub.city);
     setSearchLocation({ lat: hub.lat, lng: hub.lng });
+    setMapZoom(13);
     fetchListings(hub.city);
   };
 
@@ -115,23 +153,33 @@ export const ListingsPage = () => {
     }
 
     setLoading(true);
+    setError('');
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
         setSearchLocation({ lat: latitude, lng: longitude });
+        setUserPinLocation({ lat: latitude, lng: longitude });
+        setMapZoom(13);
         setQuery('My Location');
 
         try {
-          const res = await api.get(
-            `/listings/nearby?lat=${latitude}&lng=${longitude}&radiusInKm=15`
-          );
+          let nearbyEndpoint = `/listings/nearby?latitude=${latitude}&longitude=${longitude}&radius=15000&limit=50`;
+          if (parkingType !== 'ALL') {
+            nearbyEndpoint += `&parkingType=${encodeURIComponent(parkingType)}`;
+          }
+          if (vehicleType !== 'ALL') {
+            nearbyEndpoint += `&vehicleType=${encodeURIComponent(vehicleType)}`;
+          }
+          const res = await api.get(nearbyEndpoint);
           const nearby = res.data?.listings || [];
           setListings(nearby);
           if (nearby.length === 0) {
-            setError('No parking spaces found near your current location.');
+            setError('No parking spaces found within 15 km of your current location.');
           }
         } catch (err) {
-          fetchListings('');
+          const msg = err.response?.data?.message || 'Failed to search nearby parking spaces.';
+          setError(msg);
+          toastError(msg);
         } finally {
           setLoading(false);
         }
@@ -171,44 +219,44 @@ export const ListingsPage = () => {
   return (
     <div className="py-8 sm:py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
       {/* Top Header */}
-      <div className="space-y-1.5 border-b border-neutral-200 pb-5">
-        <span className="eyebrow text-neutral-400 block">
-          FIND PARKING // 01
+      <div className="space-y-1.5 border-b border-[#E2E8F0] pb-5">
+        <span className="eyebrow text-[#2563EB] block font-semibold">
+          FIND PARKING // MARKETPLACE
         </span>
-        <h1 className="display-page font-bold text-neutral-900">
-          Find a parking space.
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-[-0.02em]">
+          Find a parking space
         </h1>
-        <p className="text-xs sm:text-sm text-neutral-500 max-w-2xl">
+        <p className="text-xs sm:text-sm text-[#475569] max-w-2xl">
           Search nearby parking spots, compare verified options, and reserve in seconds.
         </p>
       </div>
 
       {/* Prominent Search Container */}
-      <div className="bg-white rounded-2xl border border-neutral-200/90 p-3 sm:p-4 shadow-[0_2px_8px_rgba(0,0,0,0.03)] space-y-3">
+      <div className="bg-white rounded-[16px] border border-[#E2E8F0] p-3.5 sm:p-4 shadow-subtle space-y-3">
         <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row items-center gap-2.5">
-          <div className="relative flex-1 w-full flex items-center bg-neutral-50 border border-neutral-200/80 rounded-xl px-3 py-2.5 focus-within:bg-white focus-within:border-black transition-all">
-            <MapPin className="w-4 h-4 text-neutral-400 shrink-0" />
+          <div className="relative flex-1 w-full flex items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 py-2.5 focus-within:bg-white focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15 transition-all">
+            <MapPin className="w-4 h-4 text-[#94A3B8] shrink-0" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by city, locality or landmark (e.g. Bengaluru, Bandra)..."
-              className="w-full pl-2.5 text-xs sm:text-sm bg-transparent text-neutral-900 placeholder-neutral-400 focus:outline-none"
+              placeholder="Search by city, locality or landmark (e.g. Chandigarh, Bandra)..."
+              className="w-full pl-2.5 text-xs sm:text-sm bg-transparent text-[#0F172A] placeholder-[#94A3B8] focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={handleUseCurrentLocation}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-neutral-200 text-neutral-700 hover:text-black hover:border-black font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shrink-0 bg-white"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-[10px] border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] font-semibold text-xs sm:text-[13px] flex items-center justify-center gap-2 transition-all shrink-0 bg-white"
           >
-            <Crosshair className="w-4 h-4" />
+            <Crosshair className="w-4 h-4 text-[#2563EB]" />
             <span>My Location</span>
           </button>
 
           <button
             type="submit"
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-black text-white hover:bg-neutral-800 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shrink-0 shadow-sm"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs sm:text-[13px] flex items-center justify-center gap-2 transition-all shrink-0 shadow-xs"
           >
             <Search className="w-4 h-4 stroke-[2.2]" />
             <span>Search</span>
@@ -312,12 +360,14 @@ export const ListingsPage = () => {
               viewMode === 'map' ? 'lg:col-span-12 h-[650px]' : 'lg:col-span-7 h-[600px] lg:sticky lg:top-24'
             } rounded-2xl overflow-hidden border border-neutral-200/90 shadow-sm relative`}
           >
-            <GoogleMapComponent
+            <LeafletMapComponent
               center={searchLocation}
-              zoom={13}
+              zoom={mapZoom}
               listings={sortedListings}
               selectedListing={selectedListing}
+              userLocation={userPinLocation}
               onSelectListing={handleSelectMarker}
+              onOpenListing={(spot) => navigate(`/listings/${spot._id}`)}
             />
           </div>
         )}
@@ -375,10 +425,10 @@ export const ListingsPage = () => {
                       key={listing._id}
                       ref={(el) => (listingCardRefs.current[listing._id] = el)}
                       onClick={() => setSelectedListing(listing)}
-                      className={`bg-white rounded-2xl border p-4 sm:p-5 flex gap-4 transition-all cursor-pointer group ${
+                      className={`bg-white rounded-[16px] border p-4 sm:p-5 flex gap-4 transition-all cursor-pointer group ${
                         isSelected
-                          ? 'border-black ring-1 ring-black shadow-card'
-                          : 'border-neutral-200/90 shadow-subtle hover:border-neutral-400 hover:shadow-card'
+                          ? 'border-[#2563EB] ring-2 ring-[#2563EB]/20 shadow-card'
+                          : 'border-[#E2E8F0] shadow-subtle hover:border-[#CBD5E1] hover:shadow-card'
                       }`}
                     >
                       {/* Image Thumbnail */}
@@ -435,10 +485,11 @@ export const ListingsPage = () => {
                               e.stopPropagation();
                               navigate(`/listings/${listing._id}`);
                             }}
-                            className="p-1.5 rounded-full hover:bg-neutral-100 text-neutral-700 hover:text-black transition-colors"
-                            aria-label="View Details"
+                            className="px-3.5 py-1.5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                            aria-label="Book Spot"
                           >
-                            <ArrowRight className="w-4 h-4" />
+                            <span>Book Spot</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>

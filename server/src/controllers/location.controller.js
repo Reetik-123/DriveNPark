@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import ParkingListing from '../models/ParkingListing.js';
 import ProviderProfile from '../models/ProviderProfile.js';
-import googleMapsService, { calculateHaversineDistance } from '../services/googleMaps.service.js';
+import osmLocationService, { calculateHaversineDistance } from '../services/osmLocation.service.js';
 import {
   validateCoordinates,
   validateRadius,
@@ -9,7 +9,7 @@ import {
 } from '../validators/location.validator.js';
 
 /**
- * @desc    Geocode a human-readable address into geographic coordinates
+ * @desc    Geocode a human-readable address into geographic coordinates via Nominatim
  * @route   GET /api/location/geocode
  * @access  Public
  */
@@ -26,13 +26,81 @@ export const geocode = async (req, res, next) => {
       });
     }
 
-    const geocoded = await googleMapsService.geocodeAddress(validation.address);
+    const geocoded = await osmLocationService.geocodeAddress(validation.address);
 
     return res.status(200).json({
       success: true,
       formattedAddress: geocoded.formattedAddress,
       location: geocoded.location,
       placeId: geocoded.placeId,
+      addressComponents: geocoded.addressComponents || null,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Search address suggestions via Nominatim
+ * @route   GET /api/location/search
+ * @access  Public
+ */
+export const searchLocations = async (req, res, next) => {
+  try {
+    const { q, address, limit = 5 } = req.query;
+    const queryText = q ?? address;
+
+    const validation = validateAddress(queryText);
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.errors[0],
+        errors: validation.errors,
+      });
+    }
+
+    const suggestions = await osmLocationService.searchAddresses(validation.address, limit);
+
+    return res.status(200).json({
+      success: true,
+      count: suggestions.length,
+      suggestions,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Reverse geocode latitude/longitude coordinates into a human-readable address
+ * @route   GET /api/location/reverse
+ * @access  Public
+ */
+export const reverseGeocode = async (req, res, next) => {
+  try {
+    const lat = req.query.latitude ?? req.query.lat;
+    const lng = req.query.longitude ?? req.query.lng;
+
+    const coordValidation = validateCoordinates(lat, lng);
+    if (!coordValidation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: coordValidation.errors[0],
+        errors: coordValidation.errors,
+      });
+    }
+
+    const result = await osmLocationService.reverseGeocode(
+      coordValidation.latitude,
+      coordValidation.longitude
+    );
+
+    return res.status(200).json({
+      success: true,
+      formattedAddress: result.formattedAddress,
+      location: result.location,
+      placeId: result.placeId,
+      addressComponents: result.addressComponents || null,
     });
   } catch (error) {
     next(error);
@@ -237,7 +305,7 @@ export const getDistance = async (req, res, next) => {
 
     let road = null;
     if (computeRoad === 'true' || computeRoad === true) {
-      road = await googleMapsService.computeRoute({
+      road = await osmLocationService.computeRoute({
         originLat: originValidation.latitude,
         originLng: originValidation.longitude,
         destLat: destValidation.latitude,
@@ -355,12 +423,12 @@ export const getDirections = async (req, res, next) => {
       targetLng
     );
 
-    // 2. Calculate road route and distance via Google Routes API
+    // 2. Calculate road route and distance via OSRM
     let road = null;
     let routingError = null;
 
     try {
-      road = await googleMapsService.computeRoute({
+      road = await osmLocationService.computeRoute({
         originLat: originValidation.latitude,
         originLng: originValidation.longitude,
         destLat: targetLat,

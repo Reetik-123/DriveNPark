@@ -97,47 +97,52 @@ export const FinderBookingsPage = () => {
   });
 
   return (
-    <div className="py-8 sm:py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-neutral-900">
+    <div className="py-6 sm:py-8 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      {/* Header Card */}
+      <div className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-subtle p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <span className="eyebrow text-[#2563EB] font-semibold block">
+            FINDER // RESERVATIONS
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-[#0F172A]">
             My Parking Bookings
           </h1>
-          <p className="text-xs sm:text-sm text-neutral-500 mt-1">
+          <p className="text-xs sm:text-sm text-[#475569]">
             View booking status, directions, payments, and leave verified reviews.
           </p>
         </div>
 
         <button
           onClick={() => navigate('/listings')}
-          className="self-start sm:self-auto px-5 py-2.5 rounded-full bg-black text-white hover:bg-neutral-800 font-semibold text-xs sm:text-sm transition-all flex items-center gap-2 shadow-sm"
+          className="self-start sm:self-auto px-4 py-2.5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs sm:text-[13px] transition-colors flex items-center gap-2 shadow-xs"
         >
           <Car className="w-4 h-4 stroke-[2]" />
           <span>Find New Spot</span>
         </button>
       </div>
 
-      {/* Unified Hairline 4-Column Metric Bar */}
-      <div className="bg-white rounded-2xl border border-neutral-200 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 overflow-hidden">
+      {/* 4-Column Metric Bar */}
+      <div className="bg-white rounded-[16px] border border-[#E2E8F0] shadow-subtle grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E8F0] overflow-hidden">
         {[
-          { label: '01 // Total Bookings', value: totalBookings, sub: 'Lifetime reservations' },
-          { label: '02 // Active / Upcoming', value: activeUpcoming, sub: 'Confirmed or requested' },
-          { label: '03 // Completed', value: completedCount, sub: 'Past verified visits' },
-          { label: '04 // Cancelled', value: cancelledCount, sub: 'Cancelled or declined' },
+          { label: '01 // TOTAL BOOKINGS', value: totalBookings, sub: 'Lifetime reservations' },
+          { label: '02 // ACTIVE / UPCOMING', value: activeUpcoming, sub: 'Confirmed or requested' },
+          { label: '03 // COMPLETED', value: completedCount, sub: 'Past verified visits' },
+          { label: '04 // CANCELLED', value: cancelledCount, sub: 'Cancelled or declined' },
         ].map((item) => (
           <div key={item.label} className="p-5 sm:p-6">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400 block">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#94A3B8] block font-semibold">
               {item.label}
             </span>
-            <div className="display-kpi font-bold text-neutral-900 mt-2">{item.value}</div>
-            <p className="text-[11px] text-neutral-500 mt-1">{item.sub}</p>
+            <div className="font-mono text-2xl sm:text-3xl font-extrabold text-[#0F172A] tabular-nums mt-2">
+              {item.value}
+            </div>
+            <p className="text-[11px] text-[#475569] mt-1">{item.sub}</p>
           </div>
         ))}
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 border-b border-neutral-200 pb-2 overflow-x-auto text-xs sm:text-sm">
+      <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2.5 overflow-x-auto text-xs sm:text-[13px]">
         {[
           { key: 'ALL', label: 'All' },
           { key: 'UPCOMING', label: 'Upcoming' },
@@ -149,10 +154,10 @@ export const FinderBookingsPage = () => {
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`px-4 py-2 rounded-full font-semibold transition-all ${
+              className={`px-4 py-2 rounded-[10px] font-semibold transition-all ${
                 isActive
-                  ? 'bg-black text-white shadow-sm'
-                  : 'text-neutral-600 hover:text-black hover:bg-neutral-100'
+                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
               }`}
             >
               {tab.label}

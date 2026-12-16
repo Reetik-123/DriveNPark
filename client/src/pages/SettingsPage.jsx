@@ -255,7 +255,7 @@ export const SettingsPage = () => {
                 <button
                   type="submit"
                   disabled={passwordLoading}
-                  className="px-6 py-2.5 rounded-full bg-black text-white text-xs font-semibold hover:bg-neutral-800 disabled:opacity-50 transition"
+                  className="px-6 py-2.5 rounded-[10px] bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] disabled:opacity-50 transition"
                 >
                   {passwordLoading ? 'Updating Password...' : 'Save New Password'}
                 </button>

@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Logo from '../common/Logo';
 import {
   Home,
   Layers,
@@ -35,27 +34,48 @@ export const AdminSidebar = ({ isOpen, onClose, activeTab, onTabChange }) => {
   ];
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white text-neutral-900 p-4 select-none">
-      {/* ADMIN Role Tag & Mobile Close */}
-      <div className="mb-3 px-1 flex items-center justify-between">
-        <span className="font-mono text-[10px] font-semibold tracking-[0.18em] text-neutral-400 uppercase">
-          ADMIN // CONTROL
-        </span>
-        <div className="flex items-center gap-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-neutral-900" />
-          {onClose && (
-            <button
-              onClick={onClose}
-              className="lg:hidden p-1 rounded-lg text-neutral-500 hover:text-black hover:bg-neutral-100"
-              aria-label="Close menu"
+    <div
+      className="flex flex-col h-full bg-[#FFFFFF] text-[#0F172A] p-5 select-none"
+      style={{ fontFamily: "'Inter', sans-serif" }}
+    >
+      {/* Top: DriveNPark Logo + Admin Indigo Tag */}
+      <div className="flex items-center justify-between gap-2">
+        <Link to="/" onClick={onClose} className="flex items-center gap-3 group">
+          <div className="w-9 h-9 rounded-[10px] bg-[#2563EB] text-white flex items-center justify-center font-extrabold text-base shadow-sm shrink-0">
+            P
+          </div>
+          <div className="flex flex-col leading-tight">
+            <span
+              className="text-[15px] font-bold tracking-[-0.02em] text-[#0F172A]"
+              style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
             >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+              DriveNPark
+            </span>
+            <span className="text-[10px] font-semibold tracking-[0.14em] text-[#64748B] uppercase">
+              SMART MOBILITY
+            </span>
+          </div>
+        </Link>
+
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="lg:hidden p-1.5 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+            aria-label="Close menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      {/* Primary Navigation */}
+      {/* Group 1: PLATFORM OPS */}
+      <div className="mt-6 mb-2 px-2">
+        <span className="text-[10px] font-bold tracking-[0.14em] text-[#94A3B8] uppercase">
+          PLATFORM OPS
+        </span>
+      </div>
+
       <nav className="space-y-1" aria-label="Admin Navigation">
         {primaryNav.map((item) => {
           const Icon = item.icon;
@@ -68,13 +88,17 @@ export const AdminSidebar = ({ isOpen, onClose, activeTab, onTabChange }) => {
                 if (onTabChange) onTabChange(item.key);
                 if (onClose) onClose();
               }}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] transition-all ${
                 isActive
-                  ? 'bg-black text-white font-semibold shadow-sm'
-                  : 'text-neutral-600 hover:text-black hover:bg-neutral-100'
+                  ? 'bg-[#EEF2FF] text-[#4F46E5] font-semibold'
+                  : 'text-[#475569] font-medium hover:text-[#0F172A] hover:bg-[#F8FAFC]'
               }`}
             >
-              <Icon className="w-4 h-4 stroke-[2]" />
+              <Icon
+                className={`w-4 h-4 shrink-0 ${
+                  isActive ? 'text-[#4F46E5] stroke-[2.2]' : 'text-[#64748B] stroke-[1.9]'
+                }`}
+              />
               <span>{item.label}</span>
             </button>
           );
@@ -82,10 +106,16 @@ export const AdminSidebar = ({ isOpen, onClose, activeTab, onTabChange }) => {
       </nav>
 
       {/* Divider */}
-      <div className="my-5 border-t border-neutral-200" />
+      <div className="my-5 border-t border-[#E2E8F0]" />
 
-      {/* Secondary Navigation */}
-      <nav className="space-y-1">
+      {/* Group 2: ACCOUNT */}
+      <div className="mb-2 px-2">
+        <span className="text-[10px] font-bold tracking-[0.14em] text-[#94A3B8] uppercase">
+          ACCOUNT
+        </span>
+      </div>
+
+      <nav className="space-y-1" aria-label="Account Navigation">
         {secondaryNav.map((item) => {
           const Icon = item.icon;
           return (
@@ -93,49 +123,45 @@ export const AdminSidebar = ({ isOpen, onClose, activeTab, onTabChange }) => {
               key={item.label}
               to={item.path}
               onClick={onClose}
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-neutral-600 hover:text-black hover:bg-neutral-100 transition-all"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13px] font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-all"
             >
-              <Icon className="w-4 h-4 stroke-[2]" />
+              <Icon className="w-4 h-4 text-[#64748B] stroke-[1.9] shrink-0" />
               <span>{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* Bottom Tagline */}
-      <div className="mt-auto pt-6 text-[11px] text-neutral-400 leading-relaxed px-3">
-        DriveNPark Administration
-        <div className="w-4 h-0.5 bg-neutral-300 mt-2" />
+      {/* Bottom Footer Card */}
+      <div className="mt-auto pt-5">
+        <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+          <p className="text-xs font-medium text-[#475569] leading-relaxed">
+            DriveNPark Governance & Moderation
+          </p>
+        </div>
       </div>
     </div>
   );
 
   return (
     <>
-      {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:block w-56 xl:w-60 sticky top-16 sm:top-[72px] h-[calc(100vh-4rem)] sm:h-[calc(100vh-4.5rem)] border-r border-neutral-200 shrink-0 z-30 overflow-y-auto bg-white">
+      <aside className="hidden lg:flex flex-col w-64 border-r border-[#E2E8F0] bg-[#FFFFFF] shrink-0 sticky top-0 h-screen overflow-y-auto">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Drawer Backdrop */}
       {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 lg:hidden animate-in fade-in duration-200"
-          onClick={onClose}
-        />
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-xs transition-opacity"
+            onClick={onClose}
+          />
+          <div className="relative w-64 max-w-xs h-full bg-[#FFFFFF] border-r border-[#E2E8F0] shadow-2xl z-10 flex flex-col">
+            {sidebarContent}
+          </div>
+        </div>
       )}
-
-      {/* Mobile Offcanvas Drawer */}
-      <div
-        className={`fixed top-0 bottom-0 left-0 w-72 bg-white z-50 lg:hidden shadow-2xl transform transition-transform duration-300 ease-in-out ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        {sidebarContent}
-      </div>
     </>
   );
 };
 
 export default AdminSidebar;
-

@@ -5,7 +5,7 @@ import app from '../src/app.js';
 import User from '../src/models/User.js';
 import ProviderProfile from '../src/models/ProviderProfile.js';
 import ParkingListing from '../src/models/ParkingListing.js';
-import googleMapsService, { calculateHaversineDistance } from '../src/services/googleMaps.service.js';
+import osmLocationService, { calculateHaversineDistance } from '../src/services/osmLocation.service.js';
 
 dotenv.config();
 
@@ -22,7 +22,7 @@ const KORAMANGALA_COORDS = { lat: 12.9352, lng: 77.6245 };
 // Point 4: Electronic City (12.8399, 77.6770) ~ 19.1 km straight-line
 const ECITY_COORDS = { lat: 12.8399, lng: 77.6770 };
 
-// Mock Google Maps Adapter
+// Mock OSM Location Adapter (Nominatim + OSRM)
 const createMockMapsAdapter = () => ({
   async geocodeAddress(address) {
     if (address.toLowerCase().includes('unknown-nonexistent-place-xyz')) {
@@ -31,7 +31,7 @@ const createMockMapsAdapter = () => ({
       throw err;
     }
     if (address.toLowerCase().includes('simulate-api-failure')) {
-      const err = new Error('Google Geocoding API HTTP error: 502');
+      const err = new Error('Nominatim API HTTP error: 502');
       err.statusCode = 502;
       throw err;
     }
@@ -39,7 +39,28 @@ const createMockMapsAdapter = () => ({
     return {
       formattedAddress: `${address}, Bengaluru, Karnataka, India`,
       location: { lat: 12.9716, lng: 77.5946 },
-      placeId: 'ChIJbU60qHAWrjsR4P9dmmo7o2g',
+      placeId: 'osm-place-12345',
+      addressComponents: {
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        postalCode: '560001',
+        country: 'India',
+      },
+    };
+  },
+
+  async reverseGeocode(lat, lng) {
+    return {
+      formattedAddress: `MG Road, Bengaluru, Karnataka, India`,
+      location: { lat, lng },
+      placeId: 'osm-place-12345',
+      addressComponents: {
+        street: 'MG Road',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        postalCode: '560001',
+        country: 'India',
+      },
     };
   },
 
@@ -62,9 +83,27 @@ const createMockMapsAdapter = () => ({
       roadDistanceKm: roadKm,
       durationSeconds,
       durationText: `${mins} min`,
-      encodedPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [originLng, originLat],
+          [destLng, destLat],
+        ],
+      },
+      coordinates: [
+        [originLat, originLng],
+        [destLat, destLng],
+      ],
+      steps: [
+        {
+          instruction: 'Head toward destination',
+          distanceMeters: roadMeters,
+          durationSeconds,
+          name: 'MG Road',
+        },
+      ],
       description: 'via MG Road & Hosur Rd',
-      routeSource: 'GOOGLE_ROUTES_API',
+      routeSource: 'OSRM',
     };
   },
 });
@@ -94,7 +133,7 @@ async function runPhase8Tests() {
   console.log('✅ Connected to MongoDB Atlas for Phase 8 testing.');
 
   // Set mock adapter
-  googleMapsService.setMockAdapter(createMockMapsAdapter());
+  osmLocationService.setMockAdapter(createMockMapsAdapter());
 
   serverInstance = http.createServer(app);
   await new Promise((resolve) => serverInstance.listen(TEST_PORT, resolve));
@@ -457,9 +496,11 @@ async function runPhase8Tests() {
       directionsListingRes.status === 200 &&
       directionsData.straightLine?.distanceKm !== undefined &&
       directionsData.road?.roadDistanceKm !== undefined &&
-      directionsData.road?.encodedPolyline &&
+      Array.isArray(directionsData.road?.coordinates) &&
+      directionsData.road.coordinates.length > 0 &&
+      directionsData.road?.routeSource === 'OSRM' &&
       directionsData.listing?.title === spotA.title,
-      'Directions API returns straight-line, road route, and listing details'
+      'Directions API returns straight-line, OSRM road route, and listing details'
     );
 
     // Directions for invalid listing ID
@@ -524,28 +565,23 @@ async function runPhase8Tests() {
     );
 
     // -------------------------------------------------------------
-    // 12. Unconfigured Service Degradation Check
+    // 12. Nominatim Reverse Geocoding & Search Check
     // -------------------------------------------------------------
-    googleMapsService.setMockAdapter(null);
-    const prevKey = process.env.GOOGLE_MAPS_API_KEY;
-    delete process.env.GOOGLE_MAPS_API_KEY;
-
-    let unconfiguredErrorCaught = false;
-    try {
-      await googleMapsService.geocodeAddress('Test Address');
-    } catch (err) {
-      if (err.statusCode === 503) {
-        unconfiguredErrorCaught = true;
-      }
-    }
+    const searchRes = await fetch(`${BASE_URL}/location/search?q=MG%20Road%20Bengaluru`);
+    const searchData = await searchRes.json();
     assert(
-      unconfiguredErrorCaught,
-      'Unconfigured Google Maps service safely throws HTTP 503 without crashing the server'
+      searchRes.status === 200 && Array.isArray(searchData.suggestions) && searchData.suggestions.length > 0,
+      'GET /api/location/search returns normalized address suggestions'
     );
 
-    // Restore test configuration
-    process.env.GOOGLE_MAPS_API_KEY = prevKey;
-    googleMapsService.setMockAdapter(createMockMapsAdapter());
+    const reverseRes = await fetch(
+      `${BASE_URL}/location/reverse?latitude=${MGROAD_COORDS.lat}&longitude=${MGROAD_COORDS.lng}`
+    );
+    const reverseData = await reverseRes.json();
+    assert(
+      reverseRes.status === 200 && Boolean(reverseData.formattedAddress),
+      'GET /api/location/reverse returns structured address for map coordinates'
+    );
 
     console.log('\n======================================================');
     console.log(`📊 PHASE 8 TEST RESULT: ${passedCount}/${totalCount} TESTS PASSED`);

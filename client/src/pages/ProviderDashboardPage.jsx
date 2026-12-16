@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext';
 import { getListingCoverPhoto, resolvePhotoUrl, handleImageError } from '../utils/imageHelper';
 import { formatDisplayTitle } from '../utils/textHelper';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
+import LocationPickerMap from '../components/LocationPickerMap';
 import {
   Building2,
   Plus,
@@ -33,6 +34,8 @@ import {
   Check,
   X,
   ChevronRight,
+  Search,
+  Loader2,
   Car,
   ShieldCheck,
   ArrowRight,
@@ -102,25 +105,44 @@ export const ProviderDashboardPage = () => {
   const [pricingSuggestion, setPricingSuggestion] = useState(null);
   const [pricingLoading, setPricingLoading] = useState(false);
 
+  // Live Availability Toggle State (UI visual toggle for space cards)
+  const [pausedSpaces, setPausedSpaces] = useState({});
+  const handleToggleSpaceAvailability = (listingId, title) => {
+    setPausedSpaces((prev) => {
+      const nextPaused = !prev[listingId];
+      toastSuccess(
+        `${formatDisplayTitle(title || 'Parking Space')} is now ${nextPaused ? 'Paused' : 'Active'}.`
+      );
+      return { ...prev, [listingId]: nextPaused };
+    });
+  };
+
   // Create Listing State
   const [createForm, setCreateForm] = useState({
     title: '',
     description: '',
     parkingType: 'COVERED_PARKING',
     vehicleTypes: ['CAR'],
+    building: '',
     address: '',
-    city: 'Mumbai',
-    state: 'Maharashtra',
+    area: '',
+    city: '',
+    state: '',
     country: 'India',
-    postalCode: '400001',
-    latitude: 18.922,
-    longitude: 72.834,
+    postalCode: '',
+    latitude: '',
+    longitude: '',
+    resolvedAddress: '',
     totalSpots: 3,
     hourlyRate: 80,
     dailyRate: 500,
     facilities: ['CCTV', 'COVERED_PARKING'],
   });
   const [createLoading, setCreateLoading] = useState(false);
+  const [addressSearchQuery, setAddressSearchQuery] = useState('');
+  const [addressSuggestions, setAddressSuggestions] = useState([]);
+  const [addressSearching, setAddressSearching] = useState(false);
+  const [addressSearchError, setAddressSearchError] = useState('');
 
   // Booking Filter State
   const [bookingFilter, setBookingFilter] = useState('ALL');
@@ -278,9 +300,94 @@ export const ProviderDashboardPage = () => {
     }
   };
 
+  // Nominatim Address Search for Provider Listing Creation
+  const handleSearchAddressSuggestions = async (customQuery) => {
+    const combinedFromFields = [
+      createForm.building,
+      createForm.address,
+      createForm.area,
+      createForm.city,
+      createForm.state,
+      createForm.postalCode,
+      createForm.country,
+    ]
+      .filter((v) => v && v.trim().length > 0)
+      .join(', ');
+
+    const queryToUse = (customQuery !== undefined ? customQuery : addressSearchQuery).trim() || combinedFromFields;
+
+    if (queryToUse.length < 3) {
+      setAddressSearchError('Please enter at least 3 characters of the address or city to search.');
+      return;
+    }
+
+    setAddressSearching(true);
+    setAddressSearchError('');
+    try {
+      const res = await api.get(`/location/search?q=${encodeURIComponent(queryToUse)}&limit=5`);
+      const suggestions = res.data?.suggestions || [];
+      setAddressSuggestions(suggestions);
+      if (suggestions.length === 0) {
+        setAddressSearchError('No matching locations found. Try a broader street, area, or city name.');
+      }
+    } catch (err) {
+      setAddressSearchError(
+        err.response?.data?.message || 'Unable to search address right now. You can also place the pin directly on the map.'
+      );
+    } finally {
+      setAddressSearching(false);
+    }
+  };
+
+  const handleSelectAddressSuggestion = (suggestion) => {
+    const comp = suggestion.addressComponents || {};
+    setCreateForm((prev) => ({
+      ...prev,
+      building: prev.building || comp.building || '',
+      address: prev.address || comp.street || suggestion.formattedAddress.split(',')[0] || '',
+      area: prev.area || comp.area || '',
+      city: comp.city || prev.city,
+      state: comp.state || prev.state,
+      postalCode: comp.postalCode || prev.postalCode,
+      country: comp.country || prev.country || 'India',
+      latitude: suggestion.location.lat,
+      longitude: suggestion.location.lng,
+      resolvedAddress: suggestion.formattedAddress,
+    }));
+    setAddressSuggestions([]);
+    setAddressSearchError('');
+  };
+
   // Create Listing Submit
   const handleCreateListingSubmit = async (e) => {
     e.preventDefault();
+
+    const latNum = Number(createForm.latitude);
+    const lngNum = Number(createForm.longitude);
+    if (
+      createForm.latitude === '' ||
+      createForm.longitude === '' ||
+      Number.isNaN(latNum) ||
+      Number.isNaN(lngNum) ||
+      latNum < -90 ||
+      latNum > 90 ||
+      lngNum < -180 ||
+      lngNum > 180
+    ) {
+      toastError('Please locate and confirm your exact parking spot on the map before submitting.');
+      return;
+    }
+
+    const fullStreetAddress = [createForm.building, createForm.address, createForm.area]
+      .map((s) => (s || '').trim())
+      .filter(Boolean)
+      .join(', ');
+
+    if (!fullStreetAddress) {
+      toastError('Please provide the street or locality address.');
+      return;
+    }
+
     setCreateLoading(true);
     try {
       const payload = {
@@ -288,14 +395,14 @@ export const ProviderDashboardPage = () => {
         description: createForm.description.trim(),
         parkingType: createForm.parkingType,
         vehicleTypes: createForm.vehicleTypes,
-        address: createForm.address.trim(),
+        address: fullStreetAddress,
         city: createForm.city.trim(),
         state: createForm.state.trim(),
         country: createForm.country.trim(),
         postalCode: createForm.postalCode.trim(),
         location: {
           type: 'Point',
-          coordinates: [Number(createForm.longitude), Number(createForm.latitude)],
+          coordinates: [lngNum, latNum],
         },
         totalSpots: Number(createForm.totalSpots),
         availableSpots: Number(createForm.totalSpots),
@@ -576,100 +683,68 @@ export const ProviderDashboardPage = () => {
   }
 
   return (
-    <div className="py-8 sm:py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 select-none">
+    <div className="py-6 sm:py-8 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 select-none">
       {/* =========================================================================
-          TAB 1: OWNER DASHBOARD (Overview - Sheet 15)
+          TAB 1: OWNER DASHBOARD (Overview - Upgraded DriveNPark Design System)
       ========================================================================= */}
       {activeTab === 'dashboard' && (
-        <div className="space-y-8">
-          {/* Dark OXI-Inspired Host Command Hero + Hairline KPI Strip */}
-          <section className="bg-[#0A0A0A] text-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 border border-white/10 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-2 min-w-0">
-                <span className="eyebrow text-neutral-400 block">
-                  PROVIDER // HOST CONSOLE
-                </span>
-                <h1 className="display-page font-bold text-white">
-                  Welcome back, {formatDisplayTitle(hostDisplayName)}.
-                </h1>
-                <p className="text-xs sm:text-sm text-neutral-400 max-w-xl">
-                  Manage your parking spaces, track earnings, and review driver requests.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('add')}
-                  className="px-5 py-2.5 rounded-full bg-white text-black hover:bg-neutral-200 font-semibold text-xs sm:text-sm flex items-center gap-2 transition shadow-sm"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>List a Space</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={loadProviderData}
-                  className="p-2.5 rounded-full border border-white/20 text-neutral-300 hover:text-white hover:bg-white/10 transition"
-                  title="Refresh Data"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                </button>
-              </div>
+        <div className="space-y-6">
+          {/* 1. Welcome & Quick-Action Header Card */}
+          <section className="bg-[#FFFFFF] rounded-[16px] border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="space-y-2 min-w-0">
+              <span
+                className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] text-[10px] font-semibold tracking-[0.12em] uppercase"
+                style={{ fontFamily: "'JetBrains Mono', monospace" }}
+              >
+                PROVIDER // HOST CONSOLE
+              </span>
+              <h1
+                className="text-2xl sm:text-[28px] font-extrabold text-[#0F172A] tracking-[-0.02em] leading-tight"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              >
+                Welcome back, {formatDisplayTitle(hostDisplayName)}.
+              </h1>
+              <p className="text-xs sm:text-sm text-[#475569] max-w-xl">
+                Manage your parking spaces, track earnings, and review driver requests.
+              </p>
             </div>
 
-            {/* 3-Column Hairline KPI Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/15 border-t border-white/15 pt-6 gap-y-5 sm:gap-y-0">
-              <div className="pr-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400">
-                    01 // Total Listings
-                  </span>
-                  <Layers className="w-4 h-4 text-neutral-500" />
-                </div>
-                <div className="display-kpi font-bold text-white mt-2">{listings.length}</div>
-                <p className="text-[11px] text-neutral-400 mt-1 tabular-nums">
-                  {approvedListings.length} approved • {pendingReviewListings.length} pending review
-                </p>
-              </div>
-
-              <div className="sm:pl-6 pr-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400">
-                    02 // Active Bookings
-                  </span>
-                  <Calendar className="w-4 h-4 text-neutral-500" />
-                </div>
-                <div className="display-kpi font-bold text-white mt-2">{activeBookingsCount}</div>
-                <p className="text-[11px] text-neutral-400 mt-1">
-                  Confirmed reservations & pending requests
-                </p>
-              </div>
-
-              <div className="sm:pl-6">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400">
-                    03 // Total Earnings
-                  </span>
-                  <Coins className="w-4 h-4 text-neutral-500" />
-                </div>
-                <div className="display-kpi font-bold text-white mt-2">{formatINR(totalEarnings)}</div>
-                <p className="text-[11px] text-neutral-400 mt-1 tabular-nums">
-                  From {completedBookings.length} completed trips
-                </p>
-              </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('add')}
+                className="px-4 py-2.5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs sm:text-[13px] flex items-center gap-2 transition-colors shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                <span>List a Space</span>
+              </button>
+              <button
+                type="button"
+                onClick={loadProviderData}
+                className="p-2.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
+                title="Refresh Data"
+                aria-label="Refresh Data"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
             </div>
           </section>
 
           {/* Host Profile Notice if incomplete */}
           {!providerProfile && (
-            <div className="p-5 rounded-2xl bg-neutral-50 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-5 rounded-[16px] bg-[#EFF6FF]/60 border border-[#BFDBFE] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-black text-white flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-[10px] bg-[#2563EB] text-white flex items-center justify-center shrink-0 mt-0.5">
                   <AlertCircle className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-neutral-900">Host Profile Incomplete</h3>
-                  <p className="text-xs text-neutral-500 mt-0.5 max-w-xl">
+                  <h3
+                    className="text-sm font-bold text-[#0F172A]"
+                    style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                  >
+                    Host Profile Incomplete
+                  </h3>
+                  <p className="text-xs text-[#475569] mt-0.5 max-w-xl">
                     Add your business/contact details to unlock compliance document verification and receive driver payments directly.
                   </p>
                 </div>
@@ -677,99 +752,307 @@ export const ProviderDashboardPage = () => {
               <button
                 type="button"
                 onClick={() => setShowProfileModal(true)}
-                className="px-4 py-2 rounded-full bg-black text-white font-semibold text-xs whitespace-nowrap hover:bg-neutral-800 transition"
+                className="px-4 py-2 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs whitespace-nowrap transition-colors"
               >
                 Complete Profile
               </button>
             </div>
           )}
 
-          {/* Recent Bookings Section */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-neutral-900">Recent Bookings</h2>
+          {/* 2. 3-Column KPI Stat Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* 01 // TOTAL LISTINGS */}
+            <div className="bg-[#FFFFFF] rounded-[16px] border border-[#E2E8F0] p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <span
+                  className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
+                  01 // TOTAL LISTINGS
+                </span>
+                <div className="w-9 h-9 rounded-[10px] bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                  <Layers className="w-4 h-4" />
+                </div>
+              </div>
+              <div
+                className="text-3xl font-extrabold text-[#0F172A] tabular-nums tracking-[-0.02em]"
+                style={{ fontFamily: "'JetBrains Mono', monospace" }}
+              >
+                {listings.length}
+              </div>
+              <div className="flex items-center gap-2 text-xs text-[#475569] tabular-nums">
+                <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
+                <span>
+                  {approvedListings.length} approved • {pendingReviewListings.length} pending review
+                </span>
+              </div>
+            </div>
+
+            {/* 02 // ACTIVE BOOKINGS */}
+            <div className="bg-[#FFFFFF] rounded-[16px] border border-[#E2E8F0] p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <span
+                  className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
+                  02 // ACTIVE BOOKINGS
+                </span>
+                <div className="w-9 h-9 rounded-[10px] bg-[#FFFBEB] text-[#F59E0B] flex items-center justify-center">
+                  <Calendar className="w-4 h-4" />
+                </div>
+              </div>
+              <div
+                className="text-3xl font-extrabold text-[#0F172A] tabular-nums tracking-[-0.02em]"
+                style={{ fontFamily: "'JetBrains Mono', monospace" }}
+              >
+                {activeBookingsCount}
+              </div>
+              <p className="text-xs text-[#475569]">
+                Confirmed reservations & pending requests
+              </p>
+            </div>
+
+            {/* 03 // TOTAL EARNINGS */}
+            <div className="bg-[#FFFFFF] rounded-[16px] border border-[#E2E8F0] p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between">
+                <span
+                  className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#94A3B8]"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
+                  03 // TOTAL EARNINGS
+                </span>
+                <div className="w-9 h-9 rounded-[10px] bg-[#ECFDF5] text-[#10B981] flex items-center justify-center">
+                  <Coins className="w-4 h-4" />
+                </div>
+              </div>
+              <div
+                className="text-3xl font-extrabold text-[#0F172A] tabular-nums tracking-[-0.02em]"
+                style={{ fontFamily: "'JetBrains Mono', monospace" }}
+              >
+                {formatINR(totalEarnings)}
+              </div>
+              <p className="text-xs text-[#475569] tabular-nums">
+                From {completedBookings.length} completed trips
+              </p>
+            </div>
+          </div>
+
+          {/* 3. Your Parking Spaces Strip (Visual Listing Cards) */}
+          {listings.length > 0 && (
+            <section className="space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h2
+                  className="text-base sm:text-lg font-bold text-[#0F172A] tracking-[-0.02em]"
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                >
+                  Your Parking Spaces
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('listings')}
+                  className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] flex items-center gap-1 transition-colors"
+                >
+                  <span>Manage All</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {listings.slice(0, 3).map((l) => {
+                  const coverPhoto = getListingCoverPhoto(l, null);
+                  const isPaused = Boolean(pausedSpaces[l._id]);
+                  return (
+                    <div
+                      key={l._id}
+                      className="bg-[#FFFFFF] rounded-[16px] border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col justify-between transition-all hover:border-[#CBD5E1]"
+                    >
+                      {/* Thumbnail / Preview */}
+                      <div className="relative h-36 bg-[#F1F5F9] border-b border-[#E2E8F0] overflow-hidden">
+                        {coverPhoto ? (
+                          <img
+                            src={coverPhoto}
+                            alt={l.title}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center text-[#94A3B8] gap-1.5">
+                            <MapPin className="w-5 h-5" />
+                            <span className="text-[11px] font-medium">
+                              {l.city || 'Space Preview'}
+                            </span>
+                          </div>
+                        )}
+                        <span
+                          className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-xs border border-[#E2E8F0] text-[#0F172A] text-xs font-semibold tabular-nums shadow-xs"
+                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                        >
+                          {formatINR(l.hourlyRate)}/hr
+                        </span>
+                      </div>
+
+                      {/* Card Body & Live Availability Toggle */}
+                      <div className="p-4 space-y-3">
+                        <div>
+                          <h3
+                            className="text-sm font-bold text-[#0F172A] truncate"
+                            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                          >
+                            {formatDisplayTitle(l.title)}
+                          </h3>
+                          <p className="text-xs text-[#475569] truncate mt-0.5">
+                            {l.city || l.address}
+                          </p>
+                        </div>
+
+                        <div className="pt-2.5 border-t border-[#F1F5F9] flex items-center justify-between">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
+                              isPaused ? 'text-[#94A3B8]' : 'text-[#065F46]'
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isPaused ? 'bg-[#94A3B8]' : 'bg-[#10B981]'
+                              }`}
+                            />
+                            {isPaused ? 'Paused' : 'Active'}
+                          </span>
+
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={!isPaused}
+                            onClick={() => handleToggleSpaceAvailability(l._id, l.title)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+                              isPaused ? 'bg-[#CBD5E1]' : 'bg-[#10B981]'
+                            }`}
+                            aria-label={`Toggle availability for ${l.title}`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+                                isPaused ? 'translate-x-0' : 'translate-x-4'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 4. Recent Bookings Card */}
+          <section className="bg-[#FFFFFF] rounded-[16px] border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+            <div className="px-5 sm:px-6 py-4 border-b border-[#F1F5F9] flex items-center justify-between">
+              <h2
+                className="text-base sm:text-lg font-bold text-[#0F172A] tracking-[-0.02em]"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              >
+                Recent Bookings
+              </h2>
               {incomingBookings.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setActiveTab('bookings')}
-                  className="text-xs font-semibold text-neutral-600 hover:text-black flex items-center gap-1 transition"
+                  className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] flex items-center gap-1 transition-colors"
                 >
-                  View All <ArrowRight className="w-3.5 h-3.5" />
+                  <span>View All</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
             {incomingBookings.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-neutral-200 p-12 text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-neutral-100 flex items-center justify-center mx-auto text-neutral-400">
+              <div className="p-12 text-center space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center mx-auto text-[#94A3B8]">
                   <Car className="w-6 h-6 stroke-[1.5]" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-base font-bold text-neutral-900">No bookings yet</h3>
-                  <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                  <h3
+                    className="text-base font-bold text-[#0F172A]"
+                    style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                  >
+                    No bookings yet
+                  </h3>
+                  <p className="text-xs text-[#475569] max-w-sm mx-auto">
                     You haven't received any parking reservations yet. Once drivers book your spaces, they will appear here.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('listings')}
-                  className="px-4 py-2 rounded-xl bg-black text-white text-xs font-semibold hover:bg-neutral-800 transition"
+                  className="px-4 py-2 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors"
                 >
                   Manage My Listings
                 </button>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden shadow-subtle">
+              <div className="divide-y divide-[#F1F5F9]">
                 {incomingBookings.slice(0, 5).map((b) => (
                   <div
                     key={b._id}
-                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-neutral-50/70 transition-colors"
+                    className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors"
                   >
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="font-bold text-sm text-neutral-900 truncate">
-                          {formatDisplayTitle(b.listing?.title || 'Parking Space')}
-                        </span>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide border ${
-                            b.status === 'CONFIRMED'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : b.status === 'COMPLETED'
-                              ? 'bg-neutral-100 text-neutral-700 border-neutral-200'
-                              : b.status === 'CANCELLED' || b.status === 'REJECTED'
-                              ? 'bg-red-50 text-red-700 border-red-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
-                          }`}
-                        >
-                          {b.status}
-                        </span>
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <div className="w-9 h-9 rounded-[10px] bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
+                        <Car className="w-4 h-4" />
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-500 tabular-nums">
-                        <span>
-                          Driver: <strong className="text-neutral-800">{b.finder?.name || 'Driver'}</strong>
-                        </span>
-                        <span className="text-neutral-300">•</span>
-                        <span>
-                          {new Date(b.startTime).toLocaleDateString([], {
-                            weekday: 'short',
-                            day: 'numeric',
-                            month: 'short',
-                          })}
-                        </span>
-                        <span className="text-neutral-300">•</span>
-                        <span>
-                          {new Date(b.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} –{' '}
-                          {new Date(b.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <span
+                            className="font-bold text-sm text-[#0F172A] truncate"
+                            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                          >
+                            {formatDisplayTitle(b.listing?.title || 'Parking Space')}
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide ${
+                              b.status === 'CONFIRMED' || b.status === 'COMPLETED'
+                                ? 'bg-[#ECFDF5] text-[#065F46]'
+                                : b.status === 'CANCELLED' || b.status === 'REJECTED'
+                                ? 'bg-red-50 text-red-700'
+                                : 'bg-[#FFFBEB] text-amber-800'
+                            }`}
+                          >
+                            {b.status}
+                          </span>
+                        </div>
+                        <div
+                          className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#475569] tabular-nums"
+                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                        >
+                          <span>Driver: {b.finder?.name || 'Driver'}</span>
+                          <span className="text-[#CBD5E1]">•</span>
+                          <span>
+                            {new Date(b.startTime).toLocaleDateString([], {
+                              weekday: 'short',
+                              day: 'numeric',
+                              month: 'short',
+                            })}
+                          </span>
+                          <span className="text-[#CBD5E1]">•</span>
+                          <span>
+                            {new Date(b.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}–
+                            {new Date(b.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-4 self-end sm:self-center shrink-0">
                       <div className="text-right tabular-nums">
-                        <div className="text-base font-black text-neutral-900">
+                        <div
+                          className="text-base font-bold text-[#0F172A]"
+                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                        >
                           {formatINR(b.totalPrice ?? b.totalAmount)}
                         </div>
-                        <span className="text-[11px] font-medium text-neutral-400 block">
+                        <span className="text-[11px] font-medium text-[#94A3B8] block">
                           {b.spotsRequested} spot(s)
                         </span>
                       </div>
@@ -779,14 +1062,14 @@ export const ProviderDashboardPage = () => {
                           <button
                             type="button"
                             onClick={() => handleAcceptBooking(b._id)}
-                            className="px-3 py-1.5 rounded-xl bg-black text-white text-xs font-semibold hover:bg-neutral-800 transition"
+                            className="px-3 py-1.5 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors"
                           >
                             Accept
                           </button>
                           <button
                             type="button"
                             onClick={() => setRejectBookingModalId(b._id)}
-                            className="px-3 py-1.5 rounded-xl border border-neutral-200 text-neutral-700 text-xs font-semibold hover:bg-neutral-50 transition"
+                            className="px-3 py-1.5 rounded-[10px] border border-[#E2E8F0] text-[#475569] text-xs font-semibold hover:bg-[#F8FAFC] transition-colors"
                           >
                             Decline
                           </button>
@@ -797,30 +1080,48 @@ export const ProviderDashboardPage = () => {
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Alternating Dark / Light OXI Editorial Feature Split */}
+          {/* 5. Bottom 2-Column Feature Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="bg-[#111111] text-white rounded-3xl border border-white/10 p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-3">
+            {/* Left — AI Market Price Advisor */}
+            <div
+              className="relative overflow-hidden rounded-[16px] p-6 sm:p-7 text-white flex flex-col justify-between gap-6 border border-[#1E293B]"
+              style={{
+                background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+              }}
+            >
+              {/* Subtle Cobalt/Amber Glow */}
+              <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#2563EB]/20 blur-2xl pointer-events-none" />
+              <div className="absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-[#F59E0B]/15 blur-2xl pointer-events-none" />
+
+              <div className="space-y-3 relative z-10">
                 <div className="flex items-center justify-between">
-                  <span className="eyebrow text-neutral-400">01 // GEMINI AI</span>
-                  <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-white">
-                    <Sparkles className="w-4 h-4 stroke-[1.75]" />
+                  <span
+                    className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                  >
+                    01 // GEMINI AI
+                  </span>
+                  <div className="w-9 h-9 rounded-[10px] bg-white/10 border border-white/15 flex items-center justify-center text-[#F59E0B]">
+                    <Sparkles className="w-4 h-4" />
                   </div>
                 </div>
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+                <h3
+                  className="text-lg sm:text-xl font-bold text-white tracking-[-0.02em]"
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                >
                   AI Market Price Advisor
                 </h3>
-                <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
                   Utilize Gemini AI intelligence to analyze nearby demand, competitor pricing, and optimize your hourly and daily earnings.
                 </p>
               </div>
-              <div>
+              <div className="relative z-10">
                 <button
                   type="button"
                   onClick={() => setActiveTab('listings')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-white text-[#0F172A] text-xs font-semibold hover:bg-[#F1F5F9] transition-colors"
                 >
                   <span>Inspect Listings Advisor</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -828,18 +1129,30 @@ export const ProviderDashboardPage = () => {
               </div>
             </div>
 
-            <div className="bg-[#F5F5F5] rounded-3xl border border-neutral-200 p-7 flex flex-col justify-between gap-6">
+            {/* Right — Compliance & Verification */}
+            <div className="bg-[#FFFFFF] rounded-[16px] border border-[#E2E8F0] shadow-[0_1px_3px_rgba(15,23,42,0.04)] p-6 sm:p-7 flex flex-col justify-between gap-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="eyebrow text-neutral-500">02 // COMPLIANCE</span>
-                  <span className="px-2.5 py-1 rounded-full font-mono text-[10px] font-semibold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    3x More Bookings
+                  <span
+                    className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#94A3B8]"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                  >
+                    02 // COMPLIANCE
+                  </span>
+                  <span
+                    className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#ECFDF5] text-[#065F46]"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                  >
+                    3X MORE BOOKINGS
                   </span>
                 </div>
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight">
+                <h3
+                  className="text-lg sm:text-xl font-bold text-[#0F172A] tracking-[-0.02em]"
+                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+                >
                   Compliance & Verification
                 </h3>
-                <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
                   Verified hosts earn 3x more bookings. Submit government-issued ID and address documentation to receive verified host status.
                 </p>
               </div>
@@ -847,7 +1160,7 @@ export const ProviderDashboardPage = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('verification')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-black text-white text-xs font-semibold hover:bg-neutral-800 transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition-colors"
                 >
                   <span>Manage Verification Docs</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -950,90 +1263,174 @@ export const ProviderDashboardPage = () => {
               </div>
             </div>
 
-            {/* Address & Coordinates */}
+            {/* Address & Exact Map Location */}
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-2">
-                2. Location & Address
+              <h3 className="text-sm font-bold text-[#0F172A] border-b border-[#E2E8F0] pb-2">
+                2. Address &amp; Exact Map Location
               </h3>
-              <div>
-                <label className="block text-xs font-bold text-neutral-700 mb-1">
-                  Street Address *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={createForm.address}
-                  onChange={(e) => setCreateForm({ ...createForm, address: e.target.value })}
-                  placeholder="e.g. Flat 402, Green Avenue, Linking Road"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-black"
-                />
+
+              {/* Detailed Address Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#475569] mb-1">
+                    Building / House No.
+                  </label>
+                  <input
+                    type="text"
+                    value={createForm.building}
+                    onChange={(e) => setCreateForm({ ...createForm, building: e.target.value })}
+                    placeholder="e.g. Plot 42 / Flat 402"
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#475569] mb-1">
+                    Street / Locality *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={createForm.address}
+                    onChange={(e) => setCreateForm({ ...createForm, address: e.target.value })}
+                    placeholder="e.g. Madhya Marg, Sector 17"
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#475569] mb-1">
+                    Area / Sector
+                  </label>
+                  <input
+                    type="text"
+                    value={createForm.area}
+                    onChange={(e) => setCreateForm({ ...createForm, area: e.target.value })}
+                    placeholder="e.g. Sector 17C"
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 mb-1">City *</label>
+                  <label className="block text-xs font-semibold text-[#475569] mb-1">City *</label>
                   <input
                     type="text"
                     required
                     value={createForm.city}
                     onChange={(e) => setCreateForm({ ...createForm, city: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-black"
+                    placeholder="e.g. Chandigarh"
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 mb-1">State *</label>
+                  <label className="block text-xs font-semibold text-[#475569] mb-1">State *</label>
                   <input
                     type="text"
                     required
                     value={createForm.state}
                     onChange={(e) => setCreateForm({ ...createForm, state: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-black"
+                    placeholder="e.g. Chandigarh"
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 mb-1">Postal Code *</label>
+                  <label className="block text-xs font-semibold text-[#475569] mb-1">PIN Code *</label>
                   <input
                     type="text"
                     required
                     value={createForm.postalCode}
                     onChange={(e) => setCreateForm({ ...createForm, postalCode: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-black"
+                    placeholder="e.g. 160017"
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 mb-1">Country *</label>
+                  <label className="block text-xs font-semibold text-[#475569] mb-1">Country *</label>
                   <input
                     type="text"
                     required
                     value={createForm.country}
                     onChange={(e) => setCreateForm({ ...createForm, country: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-black"
+                    className="w-full px-3 py-2 rounded-[10px] border border-[#CBD5E1] text-xs text-[#0F172A] focus:outline-none focus:border-[#2563EB]"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-neutral-700 mb-1">Latitude</label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={createForm.latitude}
-                    onChange={(e) => setCreateForm({ ...createForm, latitude: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-black"
-                  />
+              {/* Nominatim Address Search Bar */}
+              <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1 flex items-center bg-white border border-[#CBD5E1] rounded-[10px] px-3 py-2">
+                    <Search className="w-3.5 h-3.5 text-[#94A3B8] mr-2 shrink-0" />
+                    <input
+                      type="text"
+                      value={addressSearchQuery}
+                      onChange={(e) => setAddressSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleSearchAddressSuggestions();
+                        }
+                      }}
+                      placeholder="Search address on OpenStreetMap or leave blank to search fields above..."
+                      className="w-full text-xs text-[#0F172A] placeholder-[#94A3B8] focus:outline-none bg-transparent"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={addressSearching}
+                    onClick={() => handleSearchAddressSuggestions()}
+                    className="px-4 py-2 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+                  >
+                    {addressSearching ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <MapPin className="w-3.5 h-3.5" />
+                    )}
+                    <span>{addressSearching ? 'Searching...' : 'Locate on Map'}</span>
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-neutral-700 mb-1">Longitude</label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={createForm.longitude}
-                    onChange={(e) => setCreateForm({ ...createForm, longitude: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs text-neutral-900 focus:outline-none focus:border-black"
-                  />
-                </div>
+
+                {addressSearchError && (
+                  <p className="text-xs text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2">
+                    {addressSearchError}
+                  </p>
+                )}
+
+                {addressSuggestions.length > 0 && (
+                  <div className="bg-white rounded-xl border border-[#E2E8F0] divide-y divide-[#F1F5F9] max-h-48 overflow-y-auto">
+                    {addressSuggestions.map((item, idx) => (
+                      <button
+                        key={item.placeId || idx}
+                        type="button"
+                        onClick={() => handleSelectAddressSuggestion(item)}
+                        className="w-full text-left px-3 py-2.5 text-xs text-[#0F172A] hover:bg-[#EFF6FF] transition-colors flex items-start gap-2"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-[#2563EB] shrink-0 mt-0.5" />
+                        <span className="line-clamp-2">{item.formattedAddress}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
+
+              {/* Interactive Leaflet Location Picker */}
+              <LocationPickerMap
+                latitude={createForm.latitude}
+                longitude={createForm.longitude}
+                resolvedAddress={createForm.resolvedAddress}
+                onLocationChange={({ lat, lng, formattedAddress, addressComponents }) => {
+                  setCreateForm((prev) => ({
+                    ...prev,
+                    latitude: lat,
+                    longitude: lng,
+                    resolvedAddress: formattedAddress !== undefined ? formattedAddress : prev.resolvedAddress,
+                    city: prev.city || addressComponents?.city || '',
+                    state: prev.state || addressComponents?.state || '',
+                    postalCode: prev.postalCode || addressComponents?.postalCode || '',
+                    country: prev.country || addressComponents?.country || 'India',
+                  }));
+                }}
+              />
             </div>
 
             {/* Rates & Facilities */}
@@ -1295,7 +1692,7 @@ export const ProviderDashboardPage = () => {
                             <button
                               type="button"
                               onClick={() => handleSubmitListingForReview(l._id)}
-                              className="px-3.5 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-neutral-800 transition"
+                              className="px-3.5 py-2 rounded-[10px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors"
                             >
                               Submit for Review
                             </button>

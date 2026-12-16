@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '../layouts/MainLayout';
 import RenterLayout from '../layouts/RenterLayout';
 import ProviderLayout from '../layouts/ProviderLayout';
@@ -125,6 +125,7 @@ export const AppRoutes = () => {
 
       {/* 3. Admin App Shell Routes */}
       <Route element={<AdminLayout />}>
+        <Route path="admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route
           path="admin/dashboard"
           element={

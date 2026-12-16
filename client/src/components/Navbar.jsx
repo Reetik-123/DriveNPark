@@ -129,18 +129,18 @@ export const Navbar = () => {
     return '/finder/dashboard';
   };
 
-  // UNIFIED OXI-INSPIRED EDITORIAL NAVBAR FOR EVERY PUBLIC PAGE
+  // UNIFIED TRANSLUCENT GLASS NAVBAR FOR PUBLIC PAGES
   if (true) {
     return (
-      <header className="sticky top-0 z-50 w-full bg-[#000000]/95 backdrop-blur-md border-b border-white/10 transition-colors">
-        <div className="w-full px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
-          {/* Brand Logo (White / Inverted) */}
+      <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-[#E2E8F0] transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          {/* Brand Logo */}
           <div className="shrink-0">
-            <Logo variant="full" size="md" isDark={true} />
+            <Logo variant="full" size="md" isDark={false} />
           </div>
 
-          {/* Center Navigation Links — Tracked Mono Editorial Style */}
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-6 min-w-0" aria-label="Primary Navigation">
+          {/* Center Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7 min-w-0" aria-label="Primary Navigation">
             {[
               { label: 'Features', path: '/features' },
               { label: 'For Renters', path: '/for-renters' },
@@ -153,14 +153,14 @@ export const Navbar = () => {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`relative py-2 whitespace-nowrap font-mono text-[11px] xl:text-[12px] tracking-[0.06em] uppercase transition-colors focus-visible:ring-white/60 focus-visible:ring-offset-black ${isActive
-                    ? 'text-white font-semibold'
-                    : 'text-neutral-400 hover:text-white'
+                  className={`relative py-2 whitespace-nowrap text-xs xl:text-[13px] font-medium transition-colors ${isActive
+                    ? 'text-[#2563EB] font-semibold'
+                    : 'text-[#475569] hover:text-[#0F172A]'
                     }`}
                 >
                   {item.label}
                   {isActive && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-white" />
+                    <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
                   )}
                 </Link>
               );
@@ -176,12 +176,12 @@ export const Navbar = () => {
                   <button
                     type="button"
                     onClick={() => setShowNotifications(!showNotifications)}
-                    className="relative p-2 rounded-full text-neutral-300 hover:text-white hover:bg-white/10 transition-colors"
+                    className="relative p-2 rounded-[10px] text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
                     aria-label="Notifications"
                   >
                     <Bell className="w-5 h-5" />
                     {unreadCount > 0 && (
-                      <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-white text-black font-bold text-[10px] flex items-center justify-center">
+                      <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#2563EB] text-white font-bold text-[10px] flex items-center justify-center">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
@@ -189,22 +189,22 @@ export const Navbar = () => {
 
                   {/* Dropdown */}
                   {showNotifications && (
-                    <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[#111111] border border-white/10 shadow-2xl p-3 z-50 text-white animate-in fade-in zoom-in-95 duration-100">
-                      <div className="flex items-center justify-between pb-2.5 px-2 border-b border-white/10">
-                        <span className="text-xs font-bold text-white">Notifications</span>
+                    <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-[#E2E8F0] shadow-xl p-3 z-50 text-[#0F172A] animate-in fade-in zoom-in-95 duration-100">
+                      <div className="flex items-center justify-between pb-2.5 px-2 border-b border-[#E2E8F0]">
+                        <span className="text-xs font-bold text-[#0F172A]">Notifications</span>
                         {unreadCount > 0 && (
                           <button
                             type="button"
                             onClick={markAllAsRead}
-                            className="text-[11px] font-semibold text-neutral-400 hover:text-white flex items-center gap-1"
+                            className="text-[11px] font-semibold text-[#2563EB] hover:underline flex items-center gap-1"
                           >
                             <CheckCheck className="w-3.5 h-3.5" /> Mark all read
                           </button>
                         )}
                       </div>
-                      <div className="max-h-80 overflow-y-auto divide-y divide-white/5 mt-1">
+                      <div className="max-h-80 overflow-y-auto divide-y divide-[#F1F5F9] mt-1">
                         {notifications.length === 0 ? (
-                          <div className="py-8 text-center text-xs text-neutral-400">
+                          <div className="py-8 text-center text-xs text-[#94A3B8]">
                             No notifications yet.
                           </div>
                         ) : (
@@ -213,18 +213,18 @@ export const Navbar = () => {
                               key={notif._id}
                               onClick={() => handleNotificationClick(notif)}
                               className={`p-2.5 rounded-xl cursor-pointer text-left transition-colors flex items-start gap-2.5 ${notif.isRead
-                                ? 'hover:bg-white/5 opacity-70'
-                                : 'bg-white/10 hover:bg-white/15'
+                                ? 'hover:bg-[#F8FAFC] opacity-75'
+                                : 'bg-[#EFF6FF]/60 hover:bg-[#EFF6FF]'
                                 }`}
                             >
                               <span className="text-base flex-shrink-0 mt-0.5">
                                 {getNotificationIcon(notif.type)}
                               </span>
                               <div className="flex-1 min-w-0">
-                                <p className="text-xs font-semibold text-white truncate">
+                                <p className="text-xs font-semibold text-[#0F172A] truncate">
                                   {notif.title}
                                 </p>
-                                <p className="text-[11px] text-neutral-400 line-clamp-2 mt-0.5">
+                                <p className="text-[11px] text-[#475569] line-clamp-2 mt-0.5">
                                   {notif.message}
                                 </p>
                               </div>
@@ -241,7 +241,7 @@ export const Navbar = () => {
                 ) ? (
                   <Link
                     to="/profile"
-                    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black font-semibold text-xs sm:text-sm hover:bg-neutral-200 transition-all shadow-sm"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#2563EB] text-white font-semibold text-xs sm:text-sm hover:bg-[#1D4ED8] transition-all shadow-xs"
                   >
                     <User className="w-3.5 h-3.5" />
                     <span>Profile</span>
@@ -249,7 +249,7 @@ export const Navbar = () => {
                 ) : (
                   <Link
                     to={getDashboardLink()}
-                    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black font-semibold text-xs sm:text-sm hover:bg-neutral-200 transition-all shadow-sm"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#2563EB] text-white font-semibold text-xs sm:text-sm hover:bg-[#1D4ED8] transition-all shadow-xs"
                   >
                     Dashboard
                   </Link>
@@ -259,13 +259,13 @@ export const Navbar = () => {
               <div className="flex items-center gap-3 sm:gap-4">
                 <Link
                   to="/login"
-                  className="text-xs sm:text-sm font-medium text-neutral-300 hover:text-white transition-colors"
+                  className="text-xs sm:text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
                 >
                   Log in
                 </Link>
                 <Link
                   to="/register"
-                  className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-full bg-white text-black hover:bg-neutral-200 font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 group shadow-sm"
+                  className="px-4 py-2 sm:px-5 sm:py-2 rounded-[10px] bg-[#2563EB] text-white hover:bg-[#1D4ED8] font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 group shadow-xs"
                 >
                   <span>Get Started</span>
                   <span className="transition-transform group-hover:translate-x-0.5">→</span>
@@ -277,7 +277,7 @@ export const Navbar = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl text-neutral-300 hover:text-white hover:bg-white/10"
+              className="lg:hidden p-2 rounded-[10px] text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
               aria-label="Toggle navigation"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -287,49 +287,49 @@ export const Navbar = () => {
 
         {/* Mobile Drawer Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-white/10 bg-[#000000] px-4 pt-3 pb-6 space-y-2 text-white">
+          <div className="lg:hidden border-t border-[#E2E8F0] bg-white px-4 pt-3 pb-6 space-y-1 text-[#0F172A]">
             <Link
               to="/features"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-sm font-medium text-neutral-300 hover:text-white hover:bg-white/10"
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
             >
               Features
             </Link>
             <Link
               to="/for-renters"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-sm font-medium text-neutral-300 hover:text-white hover:bg-white/10"
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
             >
               For Renters
             </Link>
             <Link
               to="/for-owners"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-sm font-medium text-neutral-300 hover:text-white hover:bg-white/10"
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
             >
               For Owners
             </Link>
             <Link
               to="/how-it-works"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-sm font-medium text-neutral-300 hover:text-white hover:bg-white/10"
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
             >
               How It Works
             </Link>
             <Link
               to="/about"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-xl text-sm font-medium text-neutral-300 hover:text-white hover:bg-white/10"
+              className="block px-3 py-2.5 rounded-xl text-sm font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
             >
               About
             </Link>
 
-            <div className="pt-3 border-t border-white/10 flex flex-col gap-2">
+            <div className="pt-3 border-t border-[#E2E8F0] flex flex-col gap-2">
               {isAuthenticated ? (
                 <Link
                   to={getDashboardLink()}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 rounded-full bg-white text-black font-semibold text-sm"
+                  className="w-full text-center py-2.5 rounded-[10px] bg-[#2563EB] text-white font-semibold text-sm"
                 >
                   Dashboard ({role})
                 </Link>
@@ -338,14 +338,14 @@ export const Navbar = () => {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full text-center py-2 rounded-xl text-sm font-medium text-neutral-300 hover:text-white"
+                    className="w-full text-center py-2.5 rounded-[10px] border border-[#E2E8F0] text-sm font-semibold text-[#0F172A]"
                   >
                     Log in
                   </Link>
                   <Link
                     to="/register"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full text-center py-2.5 rounded-full bg-white text-black font-semibold text-sm"
+                    className="w-full text-center py-2.5 rounded-[10px] bg-[#2563EB] text-white font-semibold text-sm"
                   >
                     Get Started →
                   </Link>

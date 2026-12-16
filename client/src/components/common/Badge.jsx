@@ -8,27 +8,27 @@ export const Badge = ({
   dot = false,
 }) => {
   const variants = {
-    success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    warning: 'bg-amber-50 text-amber-800 border-amber-200',
-    error: 'bg-rose-50 text-rose-800 border-rose-200',
-    info: 'bg-blue-50 text-blue-800 border-blue-200',
-    purple: 'bg-purple-50 text-purple-800 border-purple-200',
-    neutral: 'bg-surface-secondary text-content-secondary border-surface-border',
+    success: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
+    warning: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]',
+    error: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+    info: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+    purple: 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]',
+    neutral: 'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]',
   };
 
   const dotColors = {
-    success: 'bg-emerald-500',
-    warning: 'bg-amber-500',
-    error: 'bg-rose-500',
-    info: 'bg-blue-500',
-    purple: 'bg-purple-500',
-    neutral: 'bg-content-muted',
+    success: 'bg-[#10B981]',
+    warning: 'bg-[#F59E0B]',
+    error: 'bg-[#EF4444]',
+    info: 'bg-[#2563EB]',
+    purple: 'bg-[#4F46E5]',
+    neutral: 'bg-[#94A3B8]',
   };
 
   const sizes = {
     sm: 'text-[10px] px-2 py-0.5 gap-1',
-    md: 'text-xs px-2.5 py-1 gap-1.5',
-    lg: 'text-xs sm:text-sm px-3 py-1.5 gap-2',
+    md: 'text-[11px] px-2.5 py-0.5 gap-1.5',
+    lg: 'text-xs px-3 py-1 gap-2',
   };
 
   return (
@@ -46,4 +46,3 @@ export const Badge = ({
 };
 
 export default Badge;
-

@@ -3,7 +3,7 @@ import ParkingListing from '../models/ParkingListing.js';
 import ProviderProfile from '../models/ProviderProfile.js';
 import { checkAvailability } from '../services/booking.service.js';
 import { validateAvailabilityQuery } from '../validators/booking.validator.js';
-import { calculateHaversineDistance } from '../services/googleMaps.service.js';
+import { calculateHaversineDistance } from '../services/osmLocation.service.js';
 
 /**
  * @desc    Public search and discovery of approved parking spots
